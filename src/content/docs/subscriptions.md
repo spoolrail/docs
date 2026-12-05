@@ -229,13 +229,13 @@ Queue::failing(function (JobFailed $event): void {
 
 ## Moving a Subscription
 
-A subscription remains on the RabbitMQ connection and topic where it was created. To move it without losing messages, replace it in stages:
+A subscription remains on the Spoolrail connection and topic where it was created. To move it without losing messages, replace it in stages:
 
 1. Add a replacement subscription with a new name and the desired topic and Spoolrail connection. Keep the original subscription declared.
 2. Update publishers to use the replacement's topic and Spoolrail connection.
 3. Keep the original subscription running until it has no buffered messages.
 4. Remove the original declaration. If Laravel queue may still contain jobs for its name, add the mapping described in [Renaming a Subscription](#renaming-a-subscription) to the replacement at the same time.
-5. [Remove the original RabbitMQ subscription resource](#removing-resources) from its original connection.
+5. [Remove the original subscription resource](#removing-resources) from its original connection.
 
 ## Renaming a Subscription
 
