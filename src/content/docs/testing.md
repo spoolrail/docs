@@ -4,7 +4,7 @@ title: Testing
 
 ## Testing a Publisher
 
-Call `Spoolrail::fake()` before exercising code that publishes messages. The fake records the topic, message type, payload, and headers without publishing to a transport, running subscribers, or writing outbox records:
+Call `Spoolrail::fake()` before exercising code that publishes messages. The fake records the connection, topic, message type, payload, headers, and ordering key without publishing to a transport, running subscribers, or writing outbox records:
 
 ```php
 use Spoolrail\Spoolrail\Facades\Spoolrail;
@@ -16,19 +16,27 @@ Spoolrail::publish(
     'orders',
     Message::make('order.created', ['order_id' => 42]),
     ['trace-id' => 'trace-42'],
+    orderingKey: 'order:42',
+);
+Spoolrail::connection('partner')->publish(
+    'returns',
+    Message::make('order.returned', ['order_id' => 44]),
 );
 
 Spoolrail::assertPublished(
     'orders',
     'order.created',
-    fn (array $payload, array $headers): bool => $payload['order_id'] === 42
-        && $headers['trace-id'] === 'trace-42',
+    fn (array $payload, array $headers, ?string $orderingKey): bool => $payload['order_id'] === 42
+        && $headers['trace-id'] === 'trace-42'
+        && $orderingKey === 'order:42',
 );
 Spoolrail::assertPublished('orders', 'order.created', 1);
+Spoolrail::assertPublishedOn('partner', 'returns', 'order.returned', 1);
 Spoolrail::assertNotPublished('orders', 'order.cancelled');
+Spoolrail::assertNotPublishedOn('partner', 'orders', 'order.created');
 ```
 
-The closure receives the payload and headers. Pass an integer as the third argument to assert the exact publication count. Use `Spoolrail::assertNothingPublished()` when the action should publish no messages.
+The closure receives the payload, headers, ordering key, and connection name, and trailing parameters can be omitted. Pass an integer instead of a closure to assert the exact publication count. Use `Spoolrail::assertPublishedOn()`, `Spoolrail::assertNotPublishedOn()`, and `Spoolrail::assertNothingPublishedOn()` to scope assertions to one connection, or `Spoolrail::assertNothingPublished()` when no messages should be published on any connection.
 
 Use the fake for producer-side assertions. It does not run transport-portability validation or exercise publication mode, outbox transactions, or delivery guarantees. Use an unfaked `array` connection when a test depends on portability validation, routing, queue handoff, or handler behavior.
 
