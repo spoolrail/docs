@@ -153,7 +153,7 @@ With Laravel's `sync` queue connection, Spoolrail runs the handler before tellin
 
 Prefer an asynchronous queue connection in production. Spoolrail can acknowledge the broker delivery as soon as Laravel queue accepts the message, while Laravel queue takes responsibility for running the handler and managing retries, timeouts, concurrency, and terminal failures.
 
-## Configuring queue attempts, timeouts, and middleware
+## Configuring queue attempts, timeouts, middleware, and tags
 
 Declare Laravel queue behavior on the handler:
 
@@ -184,6 +184,13 @@ class ReserveInventoryHandler implements MessageHandler
         ];
     }
 
+    public function tags(Message $message): array
+    {
+        return [
+            "order:{$message->payload['order_id']}",
+        ];
+    }
+
     public function handle(Message $message): void
     {
         // ...
@@ -191,9 +198,11 @@ class ReserveInventoryHandler implements MessageHandler
 }
 ```
 
-Spoolrail supports `tries`, `backoff`, `maxExceptions`, `timeout`, and `failOnTimeout` properties; `tries()`, `backoff()`, and `retryUntil()` methods; and a `middleware(Message $message)` method. Laravel 13 queue policy attributes are also supported.
+Spoolrail supports `tries`, `backoff`, `maxExceptions`, `timeout`, and `failOnTimeout` properties; `tries()`, `backoff()`, and `retryUntil()` methods; and `middleware(Message $message)` and `tags(Message $message)` methods. Laravel 13 queue policy attributes are also supported.
 
 Prefer methods when attempts or backoff are dynamic. Spoolrail captures queue policy when it hands the message to Laravel queue, before the handler constructor runs. Changes apply only to messages handed off afterward; existing queued jobs keep their captured policy. Middleware is constructed for each worker attempt using the current handler code, so changes apply to pending jobs too.
+
+Queued jobs display the handler class name and include `spoolrail:subscription:{subscription}`, `spoolrail:topic:{topic}`, and `spoolrail:type:{type}` Horizon tags alongside any tags returned by `tags(Message $message)`. Horizon reads tags at queue handoff without running the handler constructor, so changes apply only to messages handed off afterward.
 
 ## Handling Terminal Failures
 
