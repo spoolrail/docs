@@ -29,9 +29,7 @@ import { TabItem, Tabs } from "@astrojs/starlight/components";
 - **Managed broker topology:** Declare [subscriptions](/subscriptions/) in `routes/subscriptions.php` and let Spoolrail create and sync broker resources during deploys instead of configuring them manually.
 - **One portable API:** Switch between [RabbitMQ](/rabbitmq/), [AWS SNS/SQS](/snssqs/), and [Google Pub/Sub](/pubsub/) without rewriting publishers or handlers.
 
-## Introduction
-
-Spoolrail lets Laravel applications exchange messages through a broker.
+## Why a Message Broker?
 
 Message brokers let different apps communicate without being directly connected. One app sends a message, the broker holds it, and another app picks it up later. Think of it like leaving a note for your coworker instead of waiting around to tell them in person.
 
