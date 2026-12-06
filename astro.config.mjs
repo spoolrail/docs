@@ -117,7 +117,7 @@ export default defineConfig({
         },
         {
           label: "Advanced",
-          items: ["events", "testing", "extending"],
+          items: ["events", "testing", "extending", "interoperability"],
         },
       ],
     }),
