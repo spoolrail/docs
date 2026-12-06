@@ -68,9 +68,9 @@ The Management URL may point to the server root or end in `/api`. It must use HT
 
 ## Message Properties
 
-The JSON envelope carries the portable message identity, type, payload, and millisecond publication time. RabbitMQ publications also copy the logical message ID to AMQP `message_id`, the message type to AMQP `type`, and the publication time to AMQP `timestamp` so RabbitMQ tooling can display them. AMQP timestamps have one-second resolution.
+Alongside the JSON body, Spoolrail sets AMQP `message_id`, `type`, whole-second `timestamp`, and `application_headers` so messages are easy to inspect in RabbitMQ tooling.
 
-RabbitMQ does not treat these publisher-supplied properties as transport-assigned values. The receive-side transport ID and publication time remain `null`. Portable publication headers use AMQP application headers and are available through the received message's transport context.
+On receipt, Spoolrail reads the message itself from the JSON body and exposes AMQP metadata through [transport context](/subscriptions/#transport-context).
 
 ## Multiple Hosts
 

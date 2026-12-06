@@ -106,7 +106,7 @@ class ReserveInventoryHandler implements MessageHandler
 
 ## Transport Context
 
-A message received by a handler has an immutable `TransportContext` describing that delivery:
+Every message delivered to a handler includes an immutable `TransportContext` on `$message->transport` (typed nullable because `$message->transport` is `null` until received):
 
 ```php
 $message->transport?->driver;
@@ -120,15 +120,15 @@ $message->transport?->redelivered;
 $message->transport?->orderingKey;
 ```
 
-`driver`, `connectionName`, `topic`, `subscription`, and `headers` are always present on received messages. `headers` is an `array<string, mixed>` containing the complete native header collection exposed by the transport, including transport-added values. It is empty when the delivery has no headers and may contain more than 10 entries or values other than strings.
+The first five properties are always populated on received messages. `headers` is an empty array when the delivery has none and includes all native headers exposed by the broker, which may include broker-added entries or non-string values.
 
-`transportMessageId`, `transportPublishedAt`, `redelivered`, and `orderingKey` are nullable because a transport may not report those facts. The transport message ID is separate from the logical `$message->id`, and the transport publication time is separate from the application-side `$message->publishedAt`.
+The last four properties come from the broker when present (otherwise `null`) and are separate from `$message->id` and `$message->publishedAt` in the message body:
 
-RabbitMQ and the `array` driver report `null` for the transport-assigned ID, publication time, and ordering key. They report redelivery evidence when available. AWS reports the SQS message ID, sent time, approximate redelivery evidence, and native message group. Google Pub/Sub reports the Pub/Sub message ID, service publication time, delivery-attempt evidence when available, and ordering key.
+- **RabbitMQ:** `transportMessageId` (AMQP `message_id`), `transportPublishedAt` (`timestamp`), `redelivered` (redelivered flag), and `orderingKey` (`null`).
+- **AWS:** `transportMessageId` (SQS `MessageId`), `transportPublishedAt` (`SentTimestamp`), `redelivered` (`ApproximateReceiveCount > 1`), and `orderingKey` (`MessageGroupId`).
+- **Google Pub/Sub:** `transportMessageId` (Pub/Sub `messageId`), `transportPublishedAt` (`publishTime`), `redelivered` (`deliveryAttempt > 1`), and `orderingKey` (`orderingKey`).
 
-`redelivered` is diagnostic context. `true` means the transport marked this source delivery as repeated, `false` means it did not, and `null` means the transport cannot say. It does not count Laravel queue attempts or establish whether the handler has already completed.
-
-Laravel queue retries retain the context captured during the successful handoff from the broker to Laravel queue. A source transport redelivery creates a fresh context for the new delivery. Context never contains an acknowledgement or receipt handle and cannot be used by handlers to settle the source delivery.
+`TransportContext` is captured once when Spoolrail hands a delivery to Laravel queue and is preserved across Laravel queue retries. Only a new broker delivery creates a fresh context. Treat `redelivered` as broker-level diagnostics only. It reflects whether the broker flagged that delivery as repeated, not whether a Laravel worker is retrying the job or whether your handler already ran.
 
 ## Choosing the transport and queue
 
