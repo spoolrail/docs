@@ -12,7 +12,7 @@ Install `google/cloud-pubsub` 2.20.0 or later using Composer:
 composer require google/cloud-pubsub:^2.20.0
 ```
 
-Configure the project, absolute path to a service-account credential file, and one [locational endpoint](https://cloud.google.com/pubsub/docs/reference/service_apis_overview#list_of_locational_endpoints) in `.env`:
+Configure the project, absolute path to a service-account credential file, and one [locational endpoint](https://cloud.google.com/pubsub/docs/reference/service_apis_overview#list_locational_endpoints) in `.env`:
 
 ```dotenv
 GOOGLE_CLOUD_PROJECT=warehouse-production
@@ -57,7 +57,7 @@ ADC also supports attached service accounts, Workload Identity Federation, and l
 
 ## Global Endpoint
 
-Applications running inside Google Cloud can leave `SPOOLRAIL_GOOGLE_PUBSUB_ENDPOINT` unset to use the [global Pub/Sub endpoint](https://cloud.google.com/pubsub/docs/reference/service_apis_overview#global_endpoint). Google routes those requests to Pub/Sub in the region where they originate.
+Applications running inside Google Cloud can leave `SPOOLRAIL_GOOGLE_PUBSUB_ENDPOINT` unset to use the [global Pub/Sub endpoint](https://cloud.google.com/pubsub/docs/reference/service_apis_overview#global-endpoint). Google routes those requests to Pub/Sub in the region where they originate.
 
 ## Message Ordering
 
