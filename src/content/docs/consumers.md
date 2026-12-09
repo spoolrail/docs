@@ -44,7 +44,7 @@ A single child can wait for broker activity across many subscriptions at the sam
 
 Spoolrail acknowledges a message after the selected Laravel queue accepts it. If the queue handoff fails while the transport remains usable, Spoolrail promptly releases the delivery for redelivery. If settlement is uncertain or the process stops first, broker recovery makes the delivery available again.
 
-Spoolrail retains each successful queue handoff for the configured idempotency window. If an acknowledgment does not reach the broker and the broker redelivers the message during that window, Spoolrail acknowledges the redelivery without adding another Laravel job.
+Spoolrail retains each successful queue handoff for the configured idempotency window (`spoolrail.handoff_idempotency.expiry`). If the same message arrives again on that subscription during that window, Spoolrail acknowledges it without adding another Laravel job.
 
 Once Laravel queue accepts the message, Laravel queue owns handler execution, retries, timeouts, and terminal failure.
 
