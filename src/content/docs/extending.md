@@ -176,6 +176,39 @@ class AcmeDriver implements CanWaitForConsumerIo, Driver
 
 Start asynchronous requests from `receive`, `acknowledge`, and `release`, attach the supplied outcome closures, and return. `waitForConsumerIo` gives the shared reactor one bounded opportunity to progress any subscription's pending I/O. Configure its wait from `spoolrail.consumer.idle_wait_milliseconds`; do not reinterpret that value as a broker-request timeout. Throw from `waitForConsumerIo` if the reactor itself fails.
 
+## Batching Settlements
+
+Implement `CanBatchSettlement` when the transport can settle multiple deliveries in one request:
+
+```php
+<?php
+
+namespace App\Spoolrail;
+
+use Closure;
+use Spoolrail\Spoolrail\Contracts\CanBatchSettlement;
+
+class AcmeDriver implements CanBatchSettlement
+{
+    public function settlementBatchSize(): int
+    {
+        return 10;
+    }
+
+    public function acknowledgeBatch(array $deliveries, Closure $settled): void
+    {
+        // ...
+    }
+
+    public function releaseBatch(array $deliveries, Closure $released, Closure $fail): void
+    {
+        // ...
+    }
+}
+```
+
+`settlementBatchSize` sets the maximum number of deliveries Spoolrail passes to `acknowledgeBatch`. Call `$settled($acknowledged, $failure)` once with the deliveries confirmed settled on the transport and `null` on complete success, or a `Throwable` when any delivery failed. `releaseBatch` calls either `$released()` or `$fail($exception)` once. Report per-operation failures through the outcome closure and throw when shared driver state is no longer usable.
+
 ## Closing Connections
 
 Implement `CanClose` when the driver needs to close a client or connection:
