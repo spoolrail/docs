@@ -75,7 +75,7 @@ Only an explicit `true` discards the delivery. Returning `false` or nothing, or 
 
 If one subscription stops, the others continue. Spoolrail restarts the affected subscription after 1, 5, 15, 30, then 60 seconds, and uses 60-second delays for further restarts. After the subscription has remained active for 60 seconds, the delay sequence resets and Spoolrail writes a recovery message at `notice` level, even if no messages arrived during that time.
 
-Spoolrail reports subscription failures through Laravel's exception handler, including the original cause. By default, it reports each failure category at most once every five minutes. Change `exception_cooldown` in the consumer configuration shown above when another interval is needed.
+Spoolrail reports subscription failures through Laravel's exception handler, including the original cause. By default, it reports each failure category at most once every five minutes. Change `exception_cooldown` in the consumer configuration shown above when another interval is needed, or set it to `0` to disable throttling.
 
 ## Deploying Consumers
 

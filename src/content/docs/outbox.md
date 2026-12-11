@@ -97,7 +97,7 @@ A failing publication blocks later publications for the same topic on that broke
 
 If a concurrent worker exits unexpectedly, the other workers finish without replacing it. The command exits non-zero, and every row the failed worker did not remove remains pending for the next invocation.
 
-The retained row records a short `last_error`, and its `updated_at` value shows when it was last attempted. Spoolrail also reports the failure through Laravel's exception handler. By default, it reports failures for the same row at most once every five minutes:
+The retained row records a short `last_error`, and its `updated_at` value shows when it was last attempted. Spoolrail also reports the failure through Laravel's exception handler. By default, it reports failures for the same row at most once every five minutes, or set `exception_cooldown` to `0` to disable throttling:
 
 ```php
 'outbox' => [
