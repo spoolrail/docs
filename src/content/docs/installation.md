@@ -35,7 +35,7 @@ SPOOLRAIL_CONNECTION=rabbitmq
 
 `SPOOLRAIL_PREFIX` namespaces subscription resources owned by the application. Set it before consuming messages or managing subscriptions, and keep it stable. Publisher-only applications do not need it.
 
-Use a short, stable identifier for the application. Keep it independent of `APP_NAME` because changing the prefix requires migrating subscriptions. It must contain at most 24 characters (letters, digits, hyphens, and underscores are allowed).
+Use a short, stable identifier for the application. Keep it independent of `APP_NAME` because changing the prefix requires migrating subscriptions. It must contain at most 23 characters (letters, digits, single hyphens, and underscores are allowed).
 
 Changing the prefix makes Spoolrail address different subscription resources. After you run `spoolrail:ensure-topology` to create them, resources under the old prefix remain subscribed and may keep collecting messages until you [remove them](/subscriptions/#removing-resources).
 

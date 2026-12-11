@@ -88,7 +88,7 @@ Exactly-once delivery is not fixed when a subscription is created. Change `exact
 After declaring subscriptions, run [topology synchronization](/subscriptions/#synchronizing-topology). For each declaration, Spoolrail creates or verifies:
 
 - a shared topic named `{topic}`; and
-- an application-owned pull subscription named `{ownership-prefix}-{subscription}` with the connection's ordering and exactly-once settings.
+- an application-owned pull subscription named `{ownership-prefix}--{subscription}` with the connection's ordering and exactly-once settings.
 
 Publishing and consuming never create these resources as a side effect.
 

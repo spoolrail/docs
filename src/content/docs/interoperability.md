@@ -54,7 +54,7 @@ Each driver maps a shared logical `{topic}` name, optional headers, and optional
 
 External services manage their own queues and subscriptions on shared topics.
 
-- **Queue and subscription naming:** Do not prefix external queues or subscriptions with a Laravel application's configured `spoolrail.prefix` followed by a hyphen (`{prefix}-`), or Spoolrail's [subscription pruning](/subscriptions/#removing-resources) command will delete them.
+- **Queue and subscription naming:** Do not prefix external queues or subscriptions with a Laravel application's configured `spoolrail.prefix` followed by a double hyphen (`{prefix}--`), or Spoolrail's [subscription pruning](/subscriptions/#removing-resources) command will delete them.
 - **Topic names:** Logical `{topic}` names must be 3 to 251 characters, starting with a letter, containing only letters, digits, hyphens, and underscores (no dots, before any AWS `.fifo` suffix).
 - **Pre-creating RabbitMQ exchanges:** Declare `{topic}` with `type = fanout`, `durable = true`, `auto_delete = false`, and `internal = false` so Spoolrail's [topology synchronization](/subscriptions/#synchronizing-topology) command accepts it.
 - **Pre-creating AWS FIFO topics:** Set `FifoThroughputScope = MessageGroup` on `{topic}.fifo` (AWS defaults to `Topic`, and Spoolrail does not modify existing topics).
