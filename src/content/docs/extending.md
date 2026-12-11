@@ -255,7 +255,7 @@ class AcmeDriver implements CanManageTopology
 The methods divide topology management into inspection and explicit deletion:
 
 - `planSync` inspects the transport without changing it and returns a `TopologyPlan`. Spoolrail collects a plan for every managed connection before applying any plan. If preflight fails, Spoolrail applies none of them.
-- `undeclaredSubscriptionResourceNames` returns physical subscription resources owned by the supplied prefix but absent from the supplied declarations. The undeclared-subscription deletion command passes each returned name to `deleteSubscription`.
+- `undeclaredSubscriptionResourceNames` returns physical subscription resources owned by the supplied prefix but absent from the supplied declarations. The undeclared-subscription deletion command passes each returned name to `deleteSubscription`. Delimit the ownership prefix with `--` (or a character not allowed in prefixes) so retiring a shorter prefix such as `billing` cannot match active `billing-v2` resources.
 - `deleteSubscription` permanently deletes the supplied physical subscription resource.
 - `deleteTopic` deletes the supplied logical topic. It must refuse the operation when the transport cannot establish that deletion is safe.
 

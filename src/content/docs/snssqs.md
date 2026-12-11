@@ -95,7 +95,7 @@ After declaring subscriptions, run [topology synchronization](/subscriptions/#sy
 For each declaration, Spoolrail creates or verifies:
 
 - a shared SNS topic named `{topic}.fifo` in FIFO mode or `{topic}` in standard mode;
-- an application-owned SQS queue named `{ownership-prefix}-{subscription}` with `.fifo` in FIFO mode;
+- an application-owned SQS queue named `{ownership-prefix}--{subscription}` with `.fifo` in FIFO mode;
 - an SQS policy allowing that topic to send to the queue; and
 - a raw-message-delivery SNS subscription connecting the topic to the queue.
 
