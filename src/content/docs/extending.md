@@ -276,4 +276,4 @@ class AcmeTopologyPlan implements TopologyPlan
 
 The `apply` method creates only the resources established during `planSync`.
 
-If discovery encounters a short-lived service or rate-limit failure, or an apply request may have succeeded before failing, throw `TopologySyncRequiresRetryException::afterFailure($exception)`. Spoolrail will wait one second, discard the remaining plan, inspect every connection again, and retry synchronization once. Report permanent refusals and incompatible topology without this exception.
+If discovery encounters a short-lived service or rate-limit failure, or an apply request may have succeeded before failing, throw `TopologyException::retryable($message, $previous)`. Spoolrail will wait one second, discard the remaining plan, inspect every connection again, and retry synchronization once. Report permanent refusals and incompatible topology with a non-retryable `TopologyException`.
