@@ -128,7 +128,7 @@ The last four properties come from the broker when present (otherwise `null`) an
 - **AWS:** `transportMessageId` (SQS `MessageId`), `transportPublishedAt` (`SentTimestamp`), `redelivered` (`ApproximateReceiveCount > 1`), and `orderingKey` (`MessageGroupId`).
 - **Google Pub/Sub:** `transportMessageId` (Pub/Sub `messageId`), `transportPublishedAt` (`publishTime`), `redelivered` (`deliveryAttempt > 1`), and `orderingKey` (`orderingKey`).
 
-`TransportContext` is captured once when Spoolrail hands a delivery to Laravel queue and is preserved across Laravel queue retries. Only a new broker delivery creates a fresh context. Treat `redelivered` as broker-level diagnostics only. It reflects whether the broker flagged that delivery as repeated, not whether a Laravel worker is retrying the job or whether your handler already ran.
+`TransportContext` is captured once when Spoolrail hands a delivery to Laravel queue and is preserved across Laravel queue retries. Only a new broker delivery creates a fresh context. Treat `redelivered` as broker-level diagnostics only. It reflects whether the broker flagged that delivery as repeated, not whether a Laravel worker is retrying the job or whether your handler already ran. Prefetched or batched messages returned to the broker when an earlier message fails handoff can also arrive with `redelivered` set to `true`.
 
 ## Choosing the transport and queue
 
