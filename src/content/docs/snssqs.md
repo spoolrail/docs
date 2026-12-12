@@ -90,7 +90,7 @@ Changing `fifo` on the existing connection before draining it redirects logical 
 
 ## Managed Topology
 
-After declaring subscriptions, run [topology synchronization](/subscriptions/#synchronizing-topology). When synchronization needs to create resources, the AWS credentials it uses must belong to the configured `account_id`.
+After declaring subscriptions, run [topology synchronization](/subscriptions/#synchronizing-topology). When synchronization needs to create resources, or when pruning unused subscriptions, the AWS credentials it uses must belong to the configured `account_id`.
 
 For each declaration, Spoolrail creates or verifies:
 
