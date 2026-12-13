@@ -85,6 +85,11 @@ export default defineConfig({
         },
       ],
       customCss: ["./src/styles/spoolrail.css"],
+      routeMiddleware: "./src/routeData.ts",
+      components: {
+        Sidebar: "./src/components/Sidebar.astro",
+        SiteTitle: "./src/components/SiteTitle.astro",
+      },
       plugins: [
         starlightThemeBlack({
           navLinks: [
@@ -101,26 +106,90 @@ export default defineConfig({
       ],
       sidebar: [
         {
-          label: "Start Here",
-          items: ["index", "installation-and-configuration"],
-        },
-        {
-          label: "Core",
+          label: "Laravel PHP",
           items: [
-            "publishing-messages",
-            "transactional-outbox",
-            "subscriptions-and-handlers",
-            "running-consumers",
-            "delivery-guarantees",
+            {
+              label: "Start Here",
+              items: ["index", "installation-and-configuration"],
+            },
+            {
+              label: "Core",
+              items: [
+                "publishing-messages",
+                "transactional-outbox",
+                "subscriptions-and-handlers",
+                "running-consumers",
+                "delivery-guarantees",
+              ],
+            },
+            {
+              label: "Drivers",
+              items: ["rabbitmq", "aws-sns-sqs", "google-pub-sub"],
+            },
+            {
+              label: "Advanced",
+              items: [
+                "events",
+                "testing",
+                "custom-drivers",
+                "interoperability",
+              ],
+            },
           ],
         },
         {
-          label: "Drivers",
-          items: ["rabbitmq", "aws-sns-sqs", "google-pub-sub"],
+          label: "Laravel Go",
+          items: [
+            {
+              label: "Laravel Go",
+              items: ["go"],
+            },
+            {
+              label: "Shared",
+              items: [
+                {
+                  label: "Interoperability",
+                  link: "/interoperability/",
+                },
+              ],
+            },
+          ],
         },
         {
-          label: "Advanced",
-          items: ["events", "testing", "custom-drivers", "interoperability"],
+          label: "Laravel Rust",
+          items: [
+            {
+              label: "Laravel Rust",
+              items: ["rust"],
+            },
+            {
+              label: "Shared",
+              items: [
+                {
+                  label: "Interoperability",
+                  link: "/interoperability/",
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: "Node.js",
+          items: [
+            {
+              label: "Node.js",
+              items: ["node"],
+            },
+            {
+              label: "Shared",
+              items: [
+                {
+                  label: "Interoperability",
+                  link: "/interoperability/",
+                },
+              ],
+            },
+          ],
         },
       ],
     }),

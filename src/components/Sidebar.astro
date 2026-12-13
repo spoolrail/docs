@@ -1,0 +1,21 @@
+---
+import SidebarPersister from "@astrojs/starlight/components/SidebarPersister.astro";
+import SidebarSublist from "starlight-theme-black/overrides/SidebarSublist.astro";
+
+import SdkSwitcher from "./SdkSwitcher.astro";
+
+const { sidebar } = Astro.locals.starlightRoute;
+---
+
+<SidebarPersister>
+  <div class="spoolrail-sidebar">
+    <SdkSwitcher variant="sidebar" />
+    <SidebarSublist sublist={sidebar} />
+  </div>
+</SidebarPersister>
+
+<style>
+  .spoolrail-sidebar :global(.container-sidebar-entry.first) {
+    padding-top: calc(var(--spacing) * 3);
+  }
+</style>

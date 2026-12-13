@@ -1,0 +1,187 @@
+---
+import Default from "@astrojs/starlight/components/SiteTitle.astro";
+
+import MobileNav from "./MobileNav.astro";
+
+const navLinks = [
+  { label: "Overview", link: "/" },
+  { label: "Documentation", link: "/installation-and-configuration/" },
+] as const;
+---
+
+<div class="site-title-bar">
+  <Default />
+
+  <nav class="nav-bar" aria-label="Main">
+    {navLinks.map((nav) => <a href={nav.link}>{nav.label}</a>)}
+  </nav>
+
+  <spoolrail-menu-button class="print:hidden">
+    <button
+      class="mobile-trigger"
+      aria-expanded="false"
+      aria-controls="starlight__sidebar"
+    >
+      <div class="hamburger">
+        <span class="bar bar-1"></span>
+        <span class="bar bar-2"></span>
+      </div>
+      <span class="label">{Astro.locals.t("menuButton.accessibleLabel")}</span>
+      <span class="sr-only">
+        {Astro.locals.t("menuButton.accessibleLabel")}
+      </span>
+    </button>
+  </spoolrail-menu-button>
+
+  <MobileNav navLinks={navLinks} />
+</div>
+
+<script>
+  class SpoolrailMenuButton extends HTMLElement {
+    btn = this.querySelector("button")!;
+
+    constructor() {
+      super();
+      this.btn.addEventListener("click", () => this.toggleExpanded());
+
+      document.addEventListener("keyup", (e) => this.closeOnEscape(e));
+
+      matchMedia("(min-width: 64rem)").addEventListener("change", () =>
+        this.setExpanded(false),
+      );
+    }
+
+    setExpanded(expanded: boolean) {
+      this.btn.setAttribute("aria-expanded", String(expanded));
+      document.body.toggleAttribute("data-mobile-menu-expanded", expanded);
+      document
+        .querySelectorAll<HTMLElement>(".main-frame, .sl-skip-link")
+        .forEach((el) => {
+          el.toggleAttribute("inert", expanded);
+        });
+    }
+
+    toggleExpanded() {
+      this.setExpanded(this.btn.getAttribute("aria-expanded") !== "true");
+    }
+
+    closeOnEscape(e: KeyboardEvent) {
+      if (e.code === "Escape") {
+        this.setExpanded(false);
+        this.btn.focus();
+      }
+    }
+  }
+
+  customElements.define("spoolrail-menu-button", SpoolrailMenuButton);
+</script>
+
+<style>
+  .site-title-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--sl-nav-gap);
+  }
+
+  .nav-bar {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    align-items: center;
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .nav-bar {
+      display: flex;
+      gap: 0.375rem;
+    }
+  }
+
+  .nav-bar a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 500;
+    min-height: 2rem;
+    padding: 0 0.625rem;
+    border-radius: calc(var(--radius) - 2px);
+    text-decoration: none;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
+    color: var(--foreground);
+  }
+
+  .nav-bar a:hover {
+    color: var(--accent-foreground);
+    background-color: color-mix(in oklab, var(--accent) 80%, transparent);
+  }
+
+  .mobile-trigger {
+    all: unset;
+    display: inline-flex;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.5rem;
+    margin-right: calc(var(--spacing) * 2);
+    margin-left: calc(var(--spacing) * -2);
+    height: 2rem;
+    padding: 0 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    border-radius: calc(var(--radius) - 2px);
+    transition: background-color 0.15s ease;
+  }
+
+  @media (min-width: 64rem) {
+    .mobile-trigger {
+      display: none;
+    }
+  }
+
+  .hamburger {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .bar {
+    display: block;
+    position: absolute;
+    left: 0;
+    width: calc(var(--spacing) * 4);
+    height: calc(var(--spacing) * 0.5);
+    background-color: var(--foreground);
+    border-radius: 1px;
+    transition:
+      top 100ms ease-out,
+      transform 100ms ease-out;
+  }
+
+  .bar-1 {
+    top: calc(var(--spacing) * 1);
+  }
+
+  .bar-2 {
+    top: calc(var(--spacing) * 2.5);
+  }
+
+  .mobile-trigger[aria-expanded="true"] .bar-1 {
+    top: 50%;
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  .mobile-trigger[aria-expanded="true"] .bar-2 {
+    top: 50%;
+    transform: translateY(-50%) rotate(-45deg);
+  }
+
+  .label {
+    font-weight: 500;
+  }
+</style>
