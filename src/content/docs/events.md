@@ -2,7 +2,7 @@
 title: Events
 ---
 
-Spoolrail dispatches synchronous Laravel events while publishing messages and handing received messages to Laravel Queue.
+Spoolrail dispatches synchronous Laravel events while publishing messages and handing received messages to Laravel queue.
 
 ## Spoolrail Events
 
@@ -94,7 +94,7 @@ class AppServiceProvider extends ServiceProvider
 
         /*
         |--------------------------------------------------------------------------
-        | Handing a received message to Laravel Queue
+        | Handing a received message to Laravel queue
         |--------------------------------------------------------------------------
         */
 
@@ -134,4 +134,4 @@ class AppServiceProvider extends ServiceProvider
 
 ## Laravel Queue Events
 
-Spoolrail's consumption lifecycle ends when a job is pushed to Laravel Queue. Use [Laravel's Queue job events](https://laravel.com/framework/docs/queues#job-events) to observe the later handler-processing lifecycle, including execution, retries, and terminal failure.
+Spoolrail's consumption lifecycle ends when a job is pushed to Laravel queue. Use [Laravel's queue job events](https://laravel.com/framework/docs/queues#job-events) to observe the later handler-processing lifecycle, including execution, retries, and terminal failure.

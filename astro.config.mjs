@@ -10,7 +10,7 @@ export default defineConfig({
     starlight({
       title: "Spoolrail",
       description:
-        "Broker-backed messaging for Laravel, with Laravel Queue handling message execution.",
+        "Broker-backed messaging for Laravel, with framework queues handling message execution.",
       head: [
         {
           tag: "meta",
