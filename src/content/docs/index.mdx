@@ -253,17 +253,12 @@ $published = Spoolrail::publish(
 
 The returned message contains the UUID and UTC publication time that subscribers receive.
 
-## Where to Go Next
+## Next Steps
 
-- [Installation and Configuration](/installation-and-configuration/)
-- [Publishing Messages](/publishing-messages/)
-- [Delivery Guarantees](/delivery-guarantees/)
-- [Transactional Outbox](/transactional-outbox/)
-- [Subscriptions and Handlers](/subscriptions-and-handlers/)
-- [Running Consumers](/running-consumers/)
-- [RabbitMQ](/rabbitmq/)
-- [AWS SNS/SQS](/aws-sns-sqs/)
-- [Google Pub/Sub](/google-pub-sub/)
-- [Testing](/testing/)
-- [Custom Drivers](/custom-drivers/)
-- [Interoperability](/interoperability/)
+Now that your apps are publishing and consuming messages, here is where to go next:
+
+- **[Publishing Messages](/publishing-messages/):** Customize how messages are built and published to topics.
+- **[Subscriptions and Handlers](/subscriptions-and-handlers/):** Configure how subscriptions route messages to Laravel queues and how handlers behave.
+- **[Transactional Outbox](/transactional-outbox/):** Commit database changes and message publications together so one never succeeds without the other.
+- **[Running Consumers](/running-consumers/):** Keep Spoolrail consumers running in production.
+- **[Testing](/testing/):** Test publishers and handlers without needing a live broker.
