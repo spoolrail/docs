@@ -23,11 +23,12 @@ import { TabItem, Tabs } from "@astrojs/starlight/components";
 
 ## Why Spoolrail
 
-- **Laravel Queue execution:** Delivered messages go straight to Laravel Queue, so you keep your existing workers, Horizon, retries, backoff, timeouts, middleware, and failure handling instead of managing a separate job system.
+- **One portable API:** Switch between brokers without rewriting publishers or handlers.
+- **Runs on Laravel queues:** Delivered messages go straight to Laravel queues, so you keep your existing workers, Horizon, retries, backoff, timeouts, middleware, and failure handling instead of managing a separate job system.
 - **Safe delivery defaults:** Messages are delivered once and in order by default across every supported driver, with explicit opt-outs when you want to trade those [guarantees](/delivery-guarantees/) for higher throughput.
 - **Built-in transactional outbox:** Commit database changes and message publications atomically using the same [`Spoolrail::publish()`](/outbox/) API, with per-topic ordered publishing.
 - **Managed broker topology:** Declare [subscriptions](/subscriptions/) in `routes/subscriptions.php` and let Spoolrail create and sync broker resources during deploys instead of configuring them manually.
-- **One portable API:** Switch between [RabbitMQ](/rabbitmq/), [AWS SNS/SQS](/snssqs/), and [Google Pub/Sub](/pubsub/) without rewriting publishers or handlers.
+- **Built to scale:** Sustain [thousands of messages a second](#built-to-scale) per process, and scale horizontally so PHP never becomes your bottleneck.
 
 ## Why a Message Broker?
 
@@ -42,6 +43,19 @@ Message brokers are common in microservices and service-oriented architectures t
 Publishing applications send messages to topics. Spoolrail uses fanout delivery so every application subscribed to a topic gets its own copy. Spoolrail hands each copy to the Laravel queue selected by the receiving application's subscription.
 
 This handoff separates broker delivery from handler execution. After <strong class="text-highlight">Laravel queue accepts the message</strong>, it owns handler execution, retries, and failure.
+
+## Built to Scale
+
+Spoolrail is built to stay out of your way as traffic grows. Lightweight consumers move thousands of messages per second into Laravel queues while your existing workers scale message handling independently.
+
+- **Consumers never run your application code:** They hand messages to Laravel queues and move on. Memory stays low, and slow jobs never hold up or disrupt broker connections.
+- **Each worker handles many subscriptions:** You do not need a separate PHP process for every queue. Spoolrail balances subscriptions across your consumer workers, sharing connections to keep memory flat and idle CPU low while rotating fairly so a busy subscription never starves quieter ones.
+- **Minimal network overhead:** Spoolrail reuses broker connections, batches broker requests, and minimizes cache round trips so PHP spends less time waiting on the network.
+- **Tuned for each broker:** Spoolrail does not flatten every driver down to a generic loop. It uses event-driven sockets on RabbitMQ, high-throughput FIFO and batched requests on AWS, and concurrent async pulls and acknowledgments on Google Pub/Sub.
+- **An outbox built to keep up:** When the [transactional outbox](/outbox/) is enabled, publishing stays inside your database transaction so broker latency never slows down web requests. Background [outbox workers](/outbox/#scheduling-publication) balance busy topics across parallel processes and isolate failures so one slow topic never holds up the rest.
+- **Scale every layer independently:** Add [consumer processes](/consumers/#consumer-processes) or extra instances as message volume grows, and scale Laravel queue or Horizon workers on their own. When a topic needs even more throughput, add [ordering keys](/messages/#ordering-keys) or adjust [delivery guarantees](/delivery-guarantees/).
+
+Spoolrail maintains a dedicated [benchmark suite on GitHub](https://github.com/spoolrail/benchmarks).
 
 ## Package Goals
 
