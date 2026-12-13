@@ -15,10 +15,10 @@ composer require aws/aws-sdk-php:^3.392.0
 Configure the AWS account, credentials, and Region in `.env`:
 
 ```dotenv
-AWS_ACCESS_KEY_ID=<your-key-id>
-AWS_SECRET_ACCESS_KEY=<your-secret-access-key>
+AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
 AWS_DEFAULT_REGION=us-east-1
-AWS_ACCOUNT_ID=<your-account-id>
+AWS_ACCOUNT_ID=123456789012
 ```
 
 `AWS_ACCOUNT_ID` is the 12-digit ID of the account that owns your SNS topics and SQS queues. Set `AWS_SESSION_TOKEN` when using temporary AWS credentials.
@@ -54,13 +54,13 @@ SQS receives long-poll for 20 seconds, so any custom `request_timeout` value mus
 
 `receive_batch_size` controls how many messages Spoolrail fetches from the SQS queue per receive. Fetching several messages at once avoids a broker round trip for each message. It defaults to `10`, the AWS maximum. Set it to `1` for one-at-a-time receives. SQS returns up to the configured number without waiting for a full batch to accumulate. Spoolrail hands returned messages to Laravel queue one at a time.
 
-After SQS returns a batch, the visibility timeout controls how long an undeleted message remains unavailable for another receive from that subscription's queue. The default `visibility_timeout` is `30` seconds. See AWS's [`VisibilityTimeout` attribute documentation](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_SetQueueAttributes.html) for supported values. Spoolrail deletes each message after handing it to Laravel queue, so later worker execution does not use this time. Later messages in the batch may wait while Spoolrail takes turns with other ready subscriptions. If this wait approaches the timeout, either reduce `receive_batch_size` or increase [`consumer.processes`](/consumers/#consumer-processes) to shorten it. Alternatively, increase the timeout to allow more time, but expect a longer redelivery delay after a consumer failure. Run `spoolrail:ensure-topology` after changing it.
+After SQS returns a batch, the visibility timeout controls how long an undeleted message remains unavailable for another receive from that subscription's queue. The default `visibility_timeout` is `30` seconds. See AWS's [`VisibilityTimeout` attribute documentation](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_SetQueueAttributes.html) for supported values. Spoolrail deletes each message after handing it to Laravel queue, so later worker execution does not use this time. Later messages in the batch may wait while Spoolrail takes turns with other ready subscriptions. If this wait approaches the timeout, either reduce `receive_batch_size` or increase [`consumer.processes`](/running-consumers/#consumer-processes) to shorten it. Alternatively, increase the timeout to allow more time, but expect a longer redelivery delay after a consumer failure. Run `spoolrail:ensure-topology` after changing it.
 
 ## FIFO Mode and Ordering
 
 FIFO mode is enabled by default. This preserves message order and deduplicates repeated publications within each message group. Spoolrail creates `.fifo` SNS topics and SQS queues with [high throughput](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/high-throughput-fifo.html) enabled.
 
-Without an ordering key, every message for a logical topic uses the same message group. This gives you topic-wide ordering, but even in high-throughput mode, AWS allows that message group to deliver up to 300 messages per second. To increase topic throughput, assign different [ordering keys](/messages/#ordering-keys) to independent message sequences. Messages sharing an ordering key remain ordered, while different keys may progress in parallel.
+Without an ordering key, every message for a logical topic uses the same message group. This gives you topic-wide ordering, but even in high-throughput mode, AWS allows that message group to deliver up to 300 messages per second. To increase topic throughput, assign different [ordering keys](/publishing-messages/#ordering-keys) to independent message sequences. Messages sharing an ordering key remain ordered, while different keys may progress in parallel.
 
 Publishing the same `Message` more than once reuses its UUID, so AWS FIFO may deduplicate those publications when they use the same group.
 
@@ -83,14 +83,14 @@ AWS cannot convert an existing FIFO topic or queue to standard. Migrate without 
 1. Keep the FIFO connection configured. Add a separately named standard connection with `'fifo' => false`, declare replacement subscriptions with new names, and run `spoolrail:ensure-topology`.
 2. Switch publishers to the standard connection. Keep the FIFO connection available for pending outbox publications.
 3. Continue the FIFO consumers until their SQS deliveries and related Laravel queue work are drained. Keep the route while you still need to accept delayed SNS delivery retries.
-4. Remove the FIFO declarations, then delete their subscriptions and unused topic using the [cleanup commands](/subscriptions/#removing-resources).
+4. Remove the FIFO declarations, then delete their subscriptions and unused topic using the [cleanup commands](/subscriptions-and-handlers/#removing-resources).
 5. Remove the FIFO connection after its pending outbox publications and resources are gone.
 
 Changing `fifo` on the existing connection before draining it redirects logical names to replacement resources and can strand old work.
 
 ## Managed Topology
 
-After declaring subscriptions, run [topology synchronization](/subscriptions/#synchronizing-topology). When synchronization needs to create resources, or when pruning unused subscriptions, the AWS credentials it uses must belong to the configured `account_id`.
+After declaring subscriptions, run [topology synchronization](/subscriptions-and-handlers/#synchronizing-topology). When synchronization needs to create resources, or when pruning unused subscriptions, the AWS credentials it uses must belong to the configured `account_id`.
 
 For each declaration, Spoolrail creates or verifies:
 

@@ -11,7 +11,7 @@ hero:
     file: ../../assets/spoolrail-mark.png
   actions:
     - text: Documentation
-      link: /installation/
+      link: /installation-and-configuration/
       icon: right-arrow
       variant: primary
     - text: Quick start
@@ -23,11 +23,11 @@ import { TabItem, Tabs } from "@astrojs/starlight/components";
 
 ## Why Spoolrail
 
-- **One portable API:** Switch between brokers without rewriting publishers or handlers.
-- **Runs on Laravel queues:** Delivered messages go straight to Laravel queues, so you keep your existing workers, Horizon, retries, backoff, timeouts, middleware, and failure handling instead of managing a separate job system.
+- **One portable API:** Switch between brokers without rewriting code.
+- **Runs on Laravel queues:** Delivered messages are dispatched as regular jobs, so you keep Horizon or whatever else you use for queues instead of managing a separate job system.
 - **Safe delivery defaults:** Messages are delivered once and in order by default across every supported driver, with explicit opt-outs when you want to trade those [guarantees](/delivery-guarantees/) for higher throughput.
-- **Built-in transactional outbox:** Commit database changes and message publications atomically using the same [`Spoolrail::publish()`](/outbox/) API, with per-topic ordered publishing.
-- **Managed broker topology:** Declare [subscriptions](/subscriptions/) in `routes/subscriptions.php` and let Spoolrail create and sync broker resources during deploys instead of configuring them manually.
+- **Built-in transactional outbox:** Commit database changes and message publications atomically using the same [`Spoolrail::publish()`](/transactional-outbox/) API, with per-topic ordered publishing.
+- **Managed broker topology:** Declare [subscriptions](/subscriptions-and-handlers/) in `routes/subscriptions.php` and let Spoolrail create and sync broker resources during deploys instead of configuring them manually.
 - **Built to scale:** Sustain [thousands of messages a second](#built-to-scale) per process, and scale horizontally so PHP never becomes your bottleneck.
 
 ## Why a Message Broker?
@@ -52,8 +52,8 @@ Spoolrail is built to stay out of your way as traffic grows. Lightweight consume
 - **Each worker handles many subscriptions:** You do not need a separate PHP process for every queue. Spoolrail balances subscriptions across your consumer workers, sharing connections to keep memory flat and idle CPU low while rotating fairly so a busy subscription never starves quieter ones.
 - **Minimal network overhead:** Spoolrail reuses broker connections, batches broker requests, and minimizes cache round trips so PHP spends less time waiting on the network.
 - **Tuned for each broker:** Spoolrail does not flatten every driver down to a generic loop. It uses event-driven sockets on RabbitMQ, high-throughput FIFO and batched requests on AWS, and concurrent async pulls and acknowledgments on Google Pub/Sub.
-- **An outbox built to keep up:** When the [transactional outbox](/outbox/) is enabled, publishing stays inside your database transaction so broker latency never slows down web requests. Background [outbox workers](/outbox/#scheduling-publication) balance busy topics across parallel processes and isolate failures so one slow topic never holds up the rest.
-- **Scale every layer independently:** Add [consumer processes](/consumers/#consumer-processes) or extra instances as message volume grows, and scale Laravel queue or Horizon workers on their own. When a topic needs even more throughput, add [ordering keys](/messages/#ordering-keys) or adjust [delivery guarantees](/delivery-guarantees/).
+- **An outbox built to keep up:** When the [transactional outbox](/transactional-outbox/) is enabled, publishing stays inside your database transaction so broker latency never slows down web requests. Background [outbox workers](/transactional-outbox/#scheduling-publication) balance busy topics across parallel processes and isolate failures so one slow topic never holds up the rest.
+- **Scale every layer independently:** Add [consumer processes](/running-consumers/#consumer-processes) or extra instances as message volume grows, and scale Laravel queue or Horizon workers on their own. When a topic needs even more throughput, add [ordering keys](/publishing-messages/#ordering-keys) or adjust [delivery guarantees](/delivery-guarantees/).
 
 Spoolrail maintains a dedicated [benchmark suite on GitHub](https://github.com/spoolrail/benchmarks).
 
@@ -66,8 +66,8 @@ The goal is to focus on what’s essential for every broker implementation, deli
 ## Supported Drivers
 
 - 🐇 [RabbitMQ](/rabbitmq/)
-- 📦 [AWS SNS/SQS](/snssqs/)
-- ☁️ [Google Pub/Sub](/pubsub/)
+- 📦 [AWS SNS/SQS](/aws-sns-sqs/)
+- ☁️ [Google Pub/Sub](/google-pub-sub/)
 
 ## Quick Start
 
@@ -137,13 +137,13 @@ Choose a driver below.
       ```dotenv
       SPOOLRAIL_CONNECTION=snssqs
 
-      AWS_ACCESS_KEY_ID=<your-key-id>
-      AWS_SECRET_ACCESS_KEY=<your-secret-access-key>
+      AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+      AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
       AWS_DEFAULT_REGION=us-east-1
-      AWS_ACCOUNT_ID=<your-account-id>
+      AWS_ACCOUNT_ID=123456789012
       ```
 
-      See the [AWS SNS/SQS driver guide](/snssqs/) for required IAM permissions or when the application uses temporary credentials, an IAM role, or a compatible local service.
+      See the [AWS SNS/SQS driver guide](/aws-sns-sqs/) for required IAM permissions or when the application uses temporary credentials, an IAM role, or a compatible local service.
     </div>
 
   </TabItem>
@@ -166,7 +166,7 @@ Choose a driver below.
       SPOOLRAIL_GOOGLE_PUBSUB_ENDPOINT=europe-west1-pubsub.googleapis.com:443
       ```
 
-      See the [Google Pub/Sub driver guide](/pubsub/) for required IAM permissions, Application Default Credentials, or the global endpoint.
+      See the [Google Pub/Sub driver guide](/google-pub-sub/) for required IAM permissions, Application Default Credentials, or the global endpoint.
     </div>
 
   </TabItem>
@@ -255,15 +255,15 @@ The returned message contains the UUID and UTC publication time that subscribers
 
 ## Where to Go Next
 
-- [Installation and Configuration](/installation/)
-- [Publishing Messages](/messages/)
+- [Installation and Configuration](/installation-and-configuration/)
+- [Publishing Messages](/publishing-messages/)
 - [Delivery Guarantees](/delivery-guarantees/)
-- [Transactional Outbox](/outbox/)
-- [Subscriptions and Handlers](/subscriptions/)
-- [Running Consumers](/consumers/)
+- [Transactional Outbox](/transactional-outbox/)
+- [Subscriptions and Handlers](/subscriptions-and-handlers/)
+- [Running Consumers](/running-consumers/)
 - [RabbitMQ](/rabbitmq/)
-- [AWS SNS/SQS](/snssqs/)
-- [Google Pub/Sub](/pubsub/)
+- [AWS SNS/SQS](/aws-sns-sqs/)
+- [Google Pub/Sub](/google-pub-sub/)
 - [Testing](/testing/)
-- [Custom Drivers](/extending/)
+- [Custom Drivers](/custom-drivers/)
 - [Interoperability](/interoperability/)

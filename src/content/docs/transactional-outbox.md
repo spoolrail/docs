@@ -5,7 +5,7 @@ title: Transactional Outbox
 Spoolrail publishes directly to the selected broker connection by default. Enable the transactional outbox when a database change and its publication must commit or roll back together. The policy applies to every Spoolrail publication in the application. Existing publishing code keeps using `Spoolrail::publish(...)`.
 
 :::note
-The outbox is an optional transaction-coordination feature. If transient broker failures are your only concern, start with [publication retries](/messages/#publication-retries) rather than enabling the transactional outbox.
+The outbox is an optional transaction-coordination feature. If transient broker failures are your only concern, start with [publication retries](/publishing-messages/#publication-retries) rather than enabling the transactional outbox.
 :::
 
 ## Enabling the Outbox

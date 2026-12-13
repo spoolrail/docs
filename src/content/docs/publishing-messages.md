@@ -48,13 +48,13 @@ $published = Spoolrail::connection('partner')->publish(
 
 A publisher does not declare or select subscriptions. Every subscription already bound to the topic receives its own copy.
 
-By default, Spoolrail publishes immediately, including inside a database transaction. Enable the [Transactional Outbox](/outbox/) when a database change and publication must be atomic. With the outbox enabled, the publishing call stores a pending publication without contacting the broker. The transaction commits both the database change and publication, or rolls back both. A separate dispatcher publishes pending publications to the broker.
+By default, Spoolrail publishes immediately, including inside a database transaction. Enable the [Transactional Outbox](/transactional-outbox/) when a database change and publication must be atomic. With the outbox enabled, the publishing call stores a pending publication without contacting the broker. The transaction commits both the database change and publication, or rolls back both. A separate dispatcher publishes pending publications to the broker.
 
 ## Publication Retries
 
 By default, Spoolrail retries broker publication failures up to two times, waiting one second between attempts, unless the broker rejects the publication for a permanent reason.
 
-If the broker accepts a message but its response does not reach Spoolrail due to a transient failure, a retry can publish the same message again. Spoolrail [deduplicates recent repeats during queue handoff](/consumers/#message-delivery).
+If the broker accepts a message but its response does not reach Spoolrail due to a transient failure, a retry can publish the same message again. Spoolrail [deduplicates recent repeats during queue handoff](/running-consumers/#message-delivery).
 
 Retries can extend how long direct publishing waits during a broker failure. Configure them under `spoolrail.publisher_retries`.
 
@@ -125,7 +125,7 @@ Drivers use the key as follows:
 - AWS standard forwards a supplied key to SQS for fair-queue tenant grouping without ordering or deduplication.
 - Google Pub/Sub keeps messages with the same key in one ordered lane when ordering is enabled and uses one topic-wide lane when the key is omitted. When ordering is disabled, it still forwards a supplied key without making an ordering promise.
 
-Ordering-capable transports preserve handoff order from the broker to Laravel queue within a group, not across groups or subscriptions. Laravel queue concurrency and retries may change handler execution or completion order. See [AWS FIFO Mode and Ordering](/snssqs/#fifo-mode-and-ordering) and [Pub/Sub Message Ordering](/pubsub/#message-ordering) for provider-specific behavior and throughput limits.
+Ordering-capable transports preserve handoff order from the broker to Laravel queue within a group, not across groups or subscriptions. Laravel queue concurrency and retries may change handler execution or completion order. See [AWS FIFO Mode and Ordering](/aws-sns-sqs/#fifo-mode-and-ordering) and [Pub/Sub Message Ordering](/google-pub-sub/#message-ordering) for provider-specific behavior and throughput limits.
 
 ## Topic Names
 

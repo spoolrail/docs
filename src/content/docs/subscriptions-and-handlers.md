@@ -26,7 +26,7 @@ Spoolrail::subscribe('orders', 'warehouse-orders', ReserveInventoryHandler::clas
 Spoolrail::subscribe('orders', 'analytics-orders', RecordOrderAnalyticsHandler::class);
 ```
 
-Subscription names follow the same character rules as [topic names](/messages/#topic-names), contain at most 50 characters, and must be unique across the application, including subscriptions on different connections.
+Subscription names follow the same character rules as [topic names](/publishing-messages/#topic-names), contain at most 50 characters, and must be unique across the application, including subscriptions on different connections.
 
 > The 50-character limit leaves enough room for the ownership prefix and `.fifo` suffix within AWS SQS's 80-character queue name limit.
 
@@ -46,7 +46,7 @@ Resource creation is not transactional. Spoolrail retries short-lived service an
 
 A publisher-only application cannot establish a new topic by publishing. Synchronize at least one receiving application before enabling publication to that topic.
 
-The [RabbitMQ](/rabbitmq/#managed-topology), [AWS SNS/SQS](/snssqs/#managed-topology), and [Google Pub/Sub](/pubsub/#managed-topology) guides describe how subscription declarations map to native resources and which management credentials they require.
+The [RabbitMQ](/rabbitmq/#managed-topology), [AWS SNS/SQS](/aws-sns-sqs/#managed-topology), and [Google Pub/Sub](/google-pub-sub/#managed-topology) guides describe how subscription declarations map to native resources and which management credentials they require.
 
 ## Removing Resources
 

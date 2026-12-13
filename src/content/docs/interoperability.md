@@ -24,7 +24,7 @@ Every message body is a JSON object with four required fields:
 | `payload`      | JSON object or array             | Scalars and `null` are rejected. Spoolrail emits an empty payload as `[]` rather than `{}`.                                                       |
 | `published_at` | ISO 8601 timestamp with timezone | Spoolrail emits millisecond UTC and accepts `Z` or `±HH:MM` offsets with up to 6 fractional digits. Nanosecond precision (7+ digits) is rejected. |
 
-When Spoolrail consumes an envelope that fails field validation, the message stays in the broker for retry and can block ordered delivery until cleared. See [Invalid Messages](/consumers/#invalid-messages).
+When Spoolrail consumes an envelope that fails field validation, the message stays in the broker for retry and can block ordered delivery until cleared. See [Invalid Messages](/running-consumers/#invalid-messages).
 
 ## Broker Mapping
 
@@ -54,7 +54,7 @@ Each driver maps a shared logical `{topic}` name, optional headers, and optional
 
 External services manage their own queues and subscriptions on shared topics.
 
-- **Queue and subscription naming:** Do not prefix external queues or subscriptions with a Laravel application's configured `spoolrail.prefix` followed by a double hyphen (`{prefix}--`), or Spoolrail's [subscription pruning](/subscriptions/#removing-resources) command will delete them.
+- **Queue and subscription naming:** Do not prefix external queues or subscriptions with a Laravel application's configured `spoolrail.prefix` followed by a double hyphen (`{prefix}--`), or Spoolrail's [subscription pruning](/subscriptions-and-handlers/#removing-resources) command will delete them.
 - **Topic names:** Logical `{topic}` names must be 3 to 251 characters, starting with a letter, containing only letters, digits, hyphens, and underscores (no dots, before any AWS `.fifo` suffix).
-- **Pre-creating RabbitMQ exchanges:** Declare `{topic}` with `type = fanout`, `durable = true`, `auto_delete = false`, and `internal = false` so Spoolrail's [topology synchronization](/subscriptions/#synchronizing-topology) command accepts it.
+- **Pre-creating RabbitMQ exchanges:** Declare `{topic}` with `type = fanout`, `durable = true`, `auto_delete = false`, and `internal = false` so Spoolrail's [topology synchronization](/subscriptions-and-handlers/#synchronizing-topology) command accepts it.
 - **Pre-creating AWS FIFO topics:** Set `FifoThroughputScope = MessageGroup` on `{topic}.fifo` (AWS defaults to `Topic`, and Spoolrail does not modify existing topics).

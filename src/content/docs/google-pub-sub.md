@@ -44,7 +44,7 @@ Publish `config/spoolrail.php` to configure the bundled connection:
 
 `receive_batch_size` controls how many messages Spoolrail fetches from Pub/Sub per receive. Fetching several messages at once avoids a broker round trip for each message. It defaults to `10` and accepts values from `1` through `1,000`. Raise it for higher throughput on busy subscriptions, or set it to `1` for one-at-a-time receives. Pub/Sub may return fewer messages than requested, and each response is limited to 10 MB. Spoolrail hands returned messages to Laravel queue one at a time.
 
-After Pub/Sub returns a batch, the acknowledgment deadline controls how long an unacknowledged message remains unavailable for another pull from that subscription. The default `acknowledgment_deadline` is `30` seconds. See Google's [acknowledgment deadline documentation](https://cloud.google.com/pubsub/docs/subscription-properties) for supported values. Spoolrail acknowledges each message after handing it to Laravel queue, so later worker execution does not use this time. Later messages in the batch may wait while Spoolrail takes turns with other ready subscriptions. If this wait approaches the deadline, either reduce `receive_batch_size` or increase [`consumer.processes`](/consumers/#consumer-processes) to shorten it. Alternatively, increase the deadline to allow more time, but expect a longer redelivery delay after a consumer failure. Run `spoolrail:ensure-topology` after changing it.
+After Pub/Sub returns a batch, the acknowledgment deadline controls how long an unacknowledged message remains unavailable for another pull from that subscription. The default `acknowledgment_deadline` is `30` seconds. See Google's [acknowledgment deadline documentation](https://cloud.google.com/pubsub/docs/subscription-properties) for supported values. Spoolrail acknowledges each message after handing it to Laravel queue, so later worker execution does not use this time. Later messages in the batch may wait while Spoolrail takes turns with other ready subscriptions. If this wait approaches the deadline, either reduce `receive_batch_size` or increase [`consumer.processes`](/running-consumers/#consumer-processes) to shorten it. Alternatively, increase the deadline to allow more time, but expect a longer redelivery delay after a consumer failure. Run `spoolrail:ensure-topology` after changing it.
 
 ## Application Default Credentials
 
@@ -62,7 +62,7 @@ Applications running inside Google Cloud can leave `SPOOLRAIL_GOOGLE_PUBSUB_ENDP
 
 ## Message Ordering
 
-Message ordering is enabled by default. Publications without an application [ordering key](/messages/#ordering-keys) share one ordered lane per topic. An explicit key selects an independent lane. Different groups can progress in parallel while messages within each group stay ordered.
+Message ordering is enabled by default. Publications without an application [ordering key](/publishing-messages/#ordering-keys) share one ordered lane per topic. An explicit key selects an independent lane. Different groups can progress in parallel while messages within each group stay ordered.
 
 Pub/Sub preserves order within a key and region, independently for each subscription. Google documents a [1 MB/s publishing limit per ordering key](https://cloud.google.com/pubsub/docs/ordering); use multiple ordering keys when a topic must exceed that per-key throughput.
 
@@ -74,7 +74,7 @@ When the application does not require guaranteed ordering, set `'message_orderin
 You do not need to remove ordering keys from existing publication calls. Pub/Sub accepts the keys, but does not guarantee their delivery order for subscriptions with message ordering disabled.
 :::
 
-The `message_ordering` setting is fixed when a subscription is created. If `spoolrail:ensure-topology` finds an existing subscription with a different value, preflight fails before changing topology. Declare a replacement subscription with a new name, drain the original, and remove it through the normal [resource cleanup](/subscriptions/#removing-resources) workflow.
+The `message_ordering` setting is fixed when a subscription is created. If `spoolrail:ensure-topology` finds an existing subscription with a different value, preflight fails before changing topology. Declare a replacement subscription with a new name, drain the original, and remove it through the normal [resource cleanup](/subscriptions-and-handlers/#removing-resources) workflow.
 
 ## Exactly-Once Delivery
 
@@ -86,7 +86,7 @@ Exactly-once delivery is not fixed when a subscription is created. Change `exact
 
 ## Managed Topology
 
-After declaring subscriptions, run [topology synchronization](/subscriptions/#synchronizing-topology). For each declaration, Spoolrail creates or verifies:
+After declaring subscriptions, run [topology synchronization](/subscriptions-and-handlers/#synchronizing-topology). For each declaration, Spoolrail creates or verifies:
 
 - a shared topic named `{topic}`; and
 - an application-owned pull subscription named `{ownership-prefix}--{subscription}` with the connection's ordering and exactly-once settings.

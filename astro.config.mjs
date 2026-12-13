@@ -89,7 +89,10 @@ export default defineConfig({
         starlightThemeBlack({
           navLinks: [
             { label: "Overview", link: "/" },
-            { label: "Documentation", link: "/installation/" },
+            {
+              label: "Documentation",
+              link: "/installation-and-configuration/",
+            },
           ],
           docs: {
             showMarkdownActions: false,
@@ -99,25 +102,25 @@ export default defineConfig({
       sidebar: [
         {
           label: "Start Here",
-          items: ["index", "installation"],
+          items: ["index", "installation-and-configuration"],
         },
         {
           label: "Core",
           items: [
-            "messages",
-            "outbox",
-            "subscriptions",
-            "consumers",
+            "publishing-messages",
+            "transactional-outbox",
+            "subscriptions-and-handlers",
+            "running-consumers",
             "delivery-guarantees",
           ],
         },
         {
           label: "Drivers",
-          items: ["rabbitmq", "snssqs", "pubsub"],
+          items: ["rabbitmq", "aws-sns-sqs", "google-pub-sub"],
         },
         {
           label: "Advanced",
-          items: ["events", "testing", "extending", "interoperability"],
+          items: ["events", "testing", "custom-drivers", "interoperability"],
         },
       ],
     }),
