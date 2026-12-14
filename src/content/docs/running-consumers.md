@@ -30,7 +30,7 @@ When `spoolrail` starts, it divides the selected connection's subscriptions even
 
 ```php
 'consumer' => [
-    'processes' => 1,
+    'processes' => env('SPOOLRAIL_CONSUMER_PROCESSES', 1),
     'idle_wait_milliseconds' => 100,
     'exception_cooldown' => 300,
 ],
