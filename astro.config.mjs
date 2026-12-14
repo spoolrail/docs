@@ -16,28 +16,28 @@ export default defineConfig({
           tag: "meta",
           attrs: {
             property: "og:image",
-            content: "https://www.spoolrail.com/social-card-5f1fd172.png",
+            content: "https://www.spoolrail.com/social-card-671cb8da.jpg",
           },
         },
         {
           tag: "meta",
           attrs: {
             property: "og:image:type",
-            content: "image/png",
+            content: "image/jpeg",
           },
         },
         {
           tag: "meta",
           attrs: {
             property: "og:image:width",
-            content: "1730",
+            content: "2720",
           },
         },
         {
           tag: "meta",
           attrs: {
             property: "og:image:height",
-            content: "909",
+            content: "1530",
           },
         },
         {
@@ -45,14 +45,14 @@ export default defineConfig({
           attrs: {
             property: "og:image:alt",
             content:
-              "Spoolrail pixel-art message routing system with the logo and tagline.",
+              "Spoolrail logo and tagline beside a train crossing a misty bridge.",
           },
         },
         {
           tag: "meta",
           attrs: {
             name: "twitter:image",
-            content: "https://www.spoolrail.com/social-card-5f1fd172.png",
+            content: "https://www.spoolrail.com/social-card-671cb8da.jpg",
           },
         },
         {
@@ -60,7 +60,7 @@ export default defineConfig({
           attrs: {
             name: "twitter:image:alt",
             content:
-              "Spoolrail pixel-art message routing system with the logo and tagline.",
+              "Spoolrail logo and tagline beside a train crossing a misty bridge.",
           },
         },
         {
