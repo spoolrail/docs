@@ -12,11 +12,11 @@ Install `google/cloud-pubsub` 2.20.0 or later using Composer:
 composer require google/cloud-pubsub:^2.20.0
 ```
 
-Configure the project, absolute path to a service-account credential file, and one [locational endpoint](https://cloud.google.com/pubsub/docs/reference/service_apis_overview#list_locational_endpoints) in `.env`:
+Configure the project, service-account credentials, and one [locational endpoint](https://cloud.google.com/pubsub/docs/reference/service_apis_overview#list_locational_endpoints) in `.env`:
 
 ```dotenv
 GOOGLE_CLOUD_PROJECT=warehouse-production
-SPOOLRAIL_GOOGLE_CREDENTIALS=/run/secrets/warehouse-pubsub.json
+SPOOLRAIL_GOOGLE_CREDENTIALS=/run/secrets/service-account.json
 SPOOLRAIL_GOOGLE_PUBSUB_ENDPOINT=europe-west1-pubsub.googleapis.com:443
 ```
 
@@ -39,6 +39,34 @@ Publish `config/spoolrail.php` to configure the bundled connection:
 ```
 
 `project_id` identifies the Google Cloud project that owns the topics and subscriptions. Spoolrail always uses the REST transport and does not require the gRPC PHP extension.
+
+### Credentials
+
+`credentials` accepts a path to a Google service-account JSON file, a base64-encoded string, or inline JSON.
+
+Set a file path when the credential file is mounted on disk:
+
+```dotenv
+SPOOLRAIL_GOOGLE_CREDENTIALS=/run/secrets/service-account.json
+```
+
+On platforms without persistent secret files, such as Laravel Cloud, base64-encode the file and prefix the value with `base64:`:
+
+```bash
+printf 'base64:%s\n' "$(base64 < service-account.json | tr -d '\n')"
+```
+
+Set the output as `SPOOLRAIL_GOOGLE_CREDENTIALS` in `.env` or your secret manager:
+
+```dotenv
+SPOOLRAIL_GOOGLE_CREDENTIALS=base64:eyJ0eXBlIjoic2VydmljZV9hY2NvdW50Ii...
+```
+
+Inline JSON also works directly when your platform injects raw environment variables. In a `.env` file, minify it to one line and wrap it in single quotes so `\n` escapes in `private_key` stay intact:
+
+```dotenv
+SPOOLRAIL_GOOGLE_CREDENTIALS='{"type":"service_account",...}'
+```
 
 ### Receive Batch Size
 
