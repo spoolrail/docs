@@ -79,19 +79,21 @@ Spoolrail reports subscription failures through Laravel's exception handler, inc
 
 ## Deploying Consumers
 
-Spoolrail consumers are long-lived and must restart after application code, declarations, or configuration change. After activating a new release on a server, run:
+Spoolrail consumers are long-lived and must restart after application code, declarations, or configuration change. When running consumers under a process monitor such as Supervisor, run this command after activating a new release:
 
 ```bash
 php artisan spoolrail:terminate
 ```
 
-The command requests termination for every Spoolrail consumer on that server and returns immediately. The configured process monitor then starts them from the active release. Run the command on each server during a rolling deployment.
+The command signals every Spoolrail consumer on that host to stop and returns immediately. The configured process monitor then starts them from the active release.
 
-Each child stops starting receives and finishes only batches already returned before shutdown. A receive that returns afterward is released. The parent allows ten seconds for handoff and settlement before forcefully stopping an unresponsive child, leaving unsettled work to broker recovery.
+`spoolrail:terminate` works by writing a file to `storage/framework`, so the user running your deployment script must be able to write to that directory. If it cannot, restart the consumer directly through Supervisor.
 
-`spoolrail:terminate` uses Laravel's default cache to reach running consumers. The deployment command and running consumers must use the same cache store and prefix so the termination request reaches them.
+:::note
+You can skip `spoolrail:terminate` in containerized environments such as Laravel Cloud or Kubernetes, where deployments replace containers and stop running consumers with `SIGTERM`.
+:::
 
-If a deployment changes the default cache store, prefix, or backing location, restart the existing consumers through the process monitor instead.
+During shutdown, each child finishes active batches and releases later receives. The parent waits up to ten seconds before stopping unresponsive children, leaving any remaining messages safely in the broker.
 
 ## Installing Supervisor
 
