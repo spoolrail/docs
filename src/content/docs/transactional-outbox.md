@@ -77,17 +77,18 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('spoolrail:publish')
     ->everySecond()
-    ->runInBackground()
-    ->withoutOverlapping();
+    ->runInBackground();
 ```
 
+**Do not add `withoutOverlapping()`.** Spoolrail coordinates concurrent runs through the outbox database across multiple servers and manual invocations. Adding `withoutOverlapping()` can lock out publishing if a container stops mid-run, while Spoolrail's own lock recovers automatically after about two minutes.
+
 :::note
-When using sub-minute scheduled tasks, run `php artisan schedule:interrupt` after each deployment so the scheduler loads the new code on its next invocation.
+When using sub-minute scheduled tasks, run `php artisan schedule:interrupt` after each deployment so the scheduler loads the new code on its next invocation. You can skip this on platforms like Laravel Cloud or Docker that start fresh containers for each deploy.
 :::
 
 Each invocation works through the rows visible when it starts and then exits. Rows committed during the run wait for the next invocation.
 
-When the command receives `SIGINT`, `SIGTERM`, or `SIGQUIT`, each publisher finishes its current publication, starts no new work, and exits. In concurrent mode, the command waits for all workers. The maximum wait depends on broker timeouts and your process monitor's shutdown timeout.
+When the command receives `SIGINT`, `SIGTERM`, or `SIGQUIT`, each publisher finishes its current attempt without retrying or starting new work, and exits. In concurrent mode, the command waits up to 10 seconds for workers to finish before stopping any that remain, leaving unpublished rows for the next run.
 
 ## Failure and Recovery
 
