@@ -10,7 +10,7 @@ export default defineConfig({
     starlight({
       title: "Spoolrail",
       description:
-        "Broker-backed messaging for Laravel, with framework queues handling message execution.",
+        "One API across RabbitMQ, AWS SNS/SQS, and Google Pub/Sub, with handlers running on Laravel queues.",
       head: [
         {
           tag: "meta",

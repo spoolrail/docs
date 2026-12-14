@@ -43,6 +43,51 @@
   font-weight: 700;
 }
 
+html[data-has-hero] .hero .hero-content-container .actions {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  justify-items: center;
+  column-gap: calc(var(--spacing) * 2);
+  row-gap: calc(var(--spacing) * 4);
+}
+
+@media (min-width: 1024px) {
+  html[data-has-hero]
+    .hero[data-layout="media-right"]
+    .hero-content-container
+    .actions,
+  html[data-has-hero]
+    .hero[data-layout="media-left"]
+    .hero-content-container
+    .actions {
+    justify-content: start;
+    justify-items: start;
+  }
+}
+
+html[data-has-hero] .hero .sl-link-button.hero-credit {
+  grid-column: 1 / -1;
+  width: fit-content;
+  height: auto;
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--sl-color-gray-4);
+  background-color: transparent;
+  border-radius: 0;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+  text-underline-offset: 0.25em;
+}
+
+html[data-has-hero] .hero .sl-link-button.hero-credit:hover {
+  color: var(--sl-color-gray-2);
+  background-color: transparent;
+  text-decoration-color: currentColor;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html[data-has-hero] .hero-title-container {
     animation: landing-rise 540ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
@@ -64,17 +109,17 @@
     animation: landing-mark-drift 8s ease-in-out 1s infinite;
   }
 
-  html[data-has-hero] .hero .sl-link-button {
+  html[data-has-hero] .hero .sl-link-button:not(.hero-credit) {
     transition:
       box-shadow 180ms ease,
       transform 180ms ease;
   }
 
-  html[data-has-hero] .hero .sl-link-button:hover {
+  html[data-has-hero] .hero .sl-link-button:not(.hero-credit):hover {
     transform: translateY(-2px);
   }
 
-  html[data-has-hero] .hero .sl-link-button:active {
+  html[data-has-hero] .hero .sl-link-button:not(.hero-credit):active {
     transform: translateY(0);
   }
 
