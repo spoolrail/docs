@@ -23,8 +23,6 @@ AWS_ACCOUNT_ID=123456789012
 
 `AWS_ACCOUNT_ID` is the 12-digit ID of the account that owns your SNS topics and SQS queues. Set `AWS_SESSION_TOKEN` when using temporary AWS credentials.
 
-If your application authenticates through the AWS SDK's default credential provider chain, such as an IAM role, leave `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` undefined.
-
 ## Configuration
 
 Publish `config/spoolrail.php` to configure the bundled connection:
@@ -49,6 +47,12 @@ Publish `config/spoolrail.php` to configure the bundled connection:
 Set `SPOOLRAIL_AWS_ENDPOINT` when using a compatible local service such as MiniStack. Leave it undefined when connecting to AWS.
 
 SQS receives long-poll for 20 seconds, so any custom `request_timeout` value must be greater than 20.
+
+### Credentials
+
+By default, Spoolrail reads static AWS keys from `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and optional `AWS_SESSION_TOKEN`. To authenticate through the AWS SDK's default credential provider chain instead, such as an IAM role, leave those three variables undefined.
+
+If your application uses generic `AWS_*` variables for an S3-compatible store such as Cloudflare R2 or MinIO, move those storage variables to dedicated names so they do not conflict with Spoolrail or override an IAM role. When Spoolrail uses static AWS keys rather than an IAM role, you can alternatively bind `snssqs` in `config/spoolrail.php` to separate variables.
 
 ### Receive Batch Size
 
