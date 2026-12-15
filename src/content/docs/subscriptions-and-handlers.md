@@ -34,7 +34,7 @@ Subscription names follow the same character rules as [topic names](/publishing-
 
 Subscription declarations are the source for managed broker topology. Publishing and consuming do not create broker resources.
 
-Run the synchronization command after deploying declaration changes:
+Run the synchronization command during deployment, alongside database migrations and before the new release goes live:
 
 ```bash
 php artisan spoolrail:ensure-topology
