@@ -84,23 +84,23 @@ interface Driver
     ): void;
 
     /**
-     * @param Delivery<TReceipt> $delivery
+     * @param TReceipt $receipt
      * @param Closure(): void $acknowledged
      * @param Closure(Throwable): void $fail
      */
     public function acknowledge(
-        Delivery $delivery,
+        mixed $receipt,
         Closure $acknowledged,
         Closure $fail,
     ): void;
 
     /**
-     * @param Delivery<TReceipt> $delivery
+     * @param TReceipt $receipt
      * @param Closure(): void $released
      * @param Closure(Throwable): void $fail
      */
     public function release(
-        Delivery $delivery,
+        mixed $receipt,
         Closure $released,
         Closure $fail,
     ): void;
@@ -123,7 +123,7 @@ Each `publish` call is one broker attempt. Spoolrail retries the driver call acc
 
 Each consumption method starts one transport operation and then invokes exactly one supplied outcome closure exactly once. It may do that before returning or later. Returning only means that the operation was accepted.
 
-`receive` represents one receive attempt and reports a `list<Delivery>`. An empty list is a successful result. Spoolrail decides when the subscription receives again. Keep the native receipt in `Delivery::$receipt`; Spoolrail returns the same delivery to `acknowledge` or `release` without exposing that receipt to application handlers.
+`receive` represents one receive attempt and reports a `list<Delivery>`. An empty list is a successful result. Spoolrail decides when the subscription receives again. Keep the native receipt in `Delivery::$receipt`; Spoolrail passes that receipt back to `acknowledge` or `release` without exposing it to application handlers.
 
 Bind the receipt type once so PHPStan can infer it inside settlement methods:
 
@@ -188,6 +188,7 @@ namespace App\Spoolrail;
 use Closure;
 use Spoolrail\Spoolrail\Contracts\CanBatchSettlement;
 
+/** @implements CanBatchSettlement<AcmeReceipt> */
 class AcmeDriver implements CanBatchSettlement
 {
     public function settlementBatchSize(): int
@@ -195,19 +196,19 @@ class AcmeDriver implements CanBatchSettlement
         return 10;
     }
 
-    public function acknowledgeBatch(array $deliveries, Closure $settled): void
+    public function acknowledgeBatch(array $receipts, Closure $settled): void
     {
         // ...
     }
 
-    public function releaseBatch(array $deliveries, Closure $released, Closure $fail): void
+    public function releaseBatch(array $receipts, Closure $released, Closure $fail): void
     {
         // ...
     }
 }
 ```
 
-`settlementBatchSize` sets the maximum number of deliveries Spoolrail passes to `acknowledgeBatch`. Call `$settled($acknowledged, $failure)` once with the deliveries confirmed settled on the transport and `null` on complete success, or a `Throwable` when any delivery failed. `releaseBatch` calls either `$released()` or `$fail($exception)` once. Report per-operation failures through the outcome closure and throw when shared driver state is no longer usable.
+`settlementBatchSize` sets the maximum number of receipts Spoolrail passes to `acknowledgeBatch`. Call `$settled($acknowledged, $failure)` once with the confirmed subset of the passed `$receipts` and `null` on complete success, or a `Throwable` when any receipt failed. `releaseBatch` calls either `$released()` or `$fail($exception)` once. Report per-operation failures through the outcome closure and throw when shared driver state is no longer usable.
 
 ## Closing Connections
 
