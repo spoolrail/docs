@@ -32,7 +32,7 @@ import { TabItem, Tabs } from "@astrojs/starlight/components";
 
 - **One portable API:** Switch between brokers without rewriting code.
 - **Queue-backed handlers:** Delivered messages are dispatched as regular Laravel jobs, so you keep your existing queues for processing them.
-- **Safe delivery defaults:** Messages are delivered once and in order by default across every supported driver, with explicit opt-outs when you want to trade those [guarantees](/running-consumers/#message-delivery) for higher throughput.
+- **Safe delivery defaults:** Messages are delivered once and in order by default across every supported driver, with explicit opt-outs when you want to trade those [guarantees](/running-consumers/#delivery-guarantees) for higher throughput.
 - **Built-in transactional outbox:** Commit database changes and message publications atomically using the same [`Spoolrail::publish()`](/transactional-outbox/) API, with per-topic ordered publishing.
 - **Managed broker topology:** Declare [subscriptions](/subscriptions/) in `routes/subscriptions.php` and let Spoolrail create and sync broker resources during deploys instead of configuring them manually.
 - **Built to scale:** Sustain [thousands of messages a second](#built-to-scale) per process, and scale horizontally so PHP never becomes your bottleneck.
@@ -64,9 +64,7 @@ Spoolrail keeps resource usage steady and throughput predictable as traffic grow
 - **Minimal network overhead:** Spoolrail reuses broker connections, batches broker requests, and minimizes cache round trips so PHP spends less time waiting on the network.
 - **Tuned for each broker:** Spoolrail does not flatten every driver down to a generic loop. It uses event-driven sockets on RabbitMQ, high-throughput FIFO and batched requests on AWS, and concurrent async pulls and acknowledgments on Google Pub/Sub to match how each broker scales.
 - **An outbox built to keep up:** When the [transactional outbox](/transactional-outbox/) is enabled, [background workers](/transactional-outbox/#scheduling-publication) balance busy topics across parallel processes and isolate failures so one slow topic never holds up the rest.
-- **Scale every layer independently:** Scale outbox workers, [consumer processes](/running-consumers/#consumer-processes) across servers, and Laravel queue workers on their own as publishing, delivery, or handler load grows. When a topic needs even more throughput, add [ordering keys](/publishing-messages/#ordering-keys) or adjust [delivery guarantees](/running-consumers/#message-delivery).
-
-There is a dedicated [benchmark suite](https://github.com/spoolrail/benchmarks) maintained on GitHub.
+- **Scale every layer independently:** Scale outbox workers, [consumer processes](/running-consumers/#consumer-processes) across servers, and Laravel queue workers on their own as publishing, delivery, or handler load grows. When a topic needs even more throughput, add [ordering keys](/publishing-messages/#ordering-keys) or adjust [delivery guarantees](/running-consumers/#delivery-guarantees).
 
 ## Package Goals
 

@@ -40,7 +40,7 @@ A single child can wait for broker activity across many subscriptions at the sam
 
 `idle_wait_milliseconds` controls how long an idle consumer may wait before checking again. Broker activity may wake it sooner. It is not a broker-request timeout and normally should remain `100`.
 
-## Message Delivery
+## Delivery Guarantees
 
 By default, Spoolrail delivers every published message <strong class="text-highlight">once</strong> and <strong class="text-highlight">in order</strong> to each subscription's Laravel queue. This guarantee covers ordinary publication and broker redeliveries.
 

@@ -54,7 +54,7 @@ By default, Spoolrail publishes immediately, including inside a database transac
 
 By default, Spoolrail retries broker publication failures up to two times, waiting one second between attempts, unless the broker rejects the publication for a permanent reason.
 
-If the broker accepts a message but its response does not reach Spoolrail due to a transient failure, a retry can publish the same message again. Spoolrail [deduplicates recent repeats during queue handoff](/running-consumers/#message-delivery).
+If the broker accepts a message but its response does not reach Spoolrail due to a transient failure, a retry can publish the same message again. Spoolrail [deduplicates recent repeats during queue handoff](/running-consumers/#delivery-guarantees).
 
 Retries can extend how long direct publishing waits during a broker failure. Configure them under `spoolrail.publisher_retries`.
 
