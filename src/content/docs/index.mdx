@@ -61,8 +61,8 @@ Spoolrail keeps resource usage steady and throughput predictable as traffic grow
 
 - **Consumers never run your application code:** They hand messages to Laravel queues and move on. Memory stays flat, and slow jobs never hold up or disrupt broker connections.
 - **Each worker handles many subscriptions:** You do not need a separate PHP process for every queue. Spoolrail balances subscriptions across your consumer workers, sharing connections to keep memory and CPU in check while rotating fairly so a busy subscription never starves quieter ones.
-- **Minimal network overhead:** Spoolrail reuses broker connections, batches broker requests, and minimizes cache round trips so PHP spends less time waiting on the network.
-- **Tuned for each broker:** Spoolrail does not flatten every driver down to a generic loop. It uses event-driven sockets on RabbitMQ, high-throughput FIFO and batched requests on AWS, and concurrent async pulls and acknowledgments on Google Pub/Sub to match how each broker scales.
+- **Minimal network overhead:** Spoolrail reuses connections, batches requests, and minimizes network round trips.
+- **Tuned for each broker:** Spoolrail does not flatten every driver down to a generic loop. It uses multiplexed channels on RabbitMQ, high-throughput mode for FIFO queues on AWS, and concurrent async pulls and acknowledgments on Google Pub/Sub to match how each broker scales.
 - **An outbox built to keep up:** When the [transactional outbox](/transactional-outbox/) is enabled, [background workers](/transactional-outbox/#scheduling-publication) balance busy topics across parallel processes and isolate failures so one slow topic never holds up the rest.
 - **Scale every layer independently:** Scale outbox workers, [consumer processes](/running-consumers/#consumer-processes) across servers, and Laravel queue workers on their own as publishing, delivery, or handler load grows. When a topic needs even more throughput, add [ordering keys](/publishing-messages/#ordering-keys) or adjust [delivery guarantees](/running-consumers/#delivery-guarantees).
 

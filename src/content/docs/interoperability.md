@@ -2,7 +2,7 @@
 title: Interoperability
 ---
 
-Any application can publish to or consume from Spoolrail topics using the broker's native client library by following the wire contract below. Official SDKs for other languages may follow later, with Node.js, Go, and Rust currently being considered in that order.
+Any application can publish to or consume from Spoolrail topics using the broker's native client library by following the wire contract below. Official SDKs for Node.js, Go, and Rust may follow later.
 
 ## Message Envelope
 
@@ -13,16 +13,16 @@ Every message body is a JSON object with four required fields:
   "id": "0196f8c0-9b7a-7d3e-8a2b-4c5d6e7f8a9b",
   "type": "order.created",
   "payload": {},
-  "published_at": "2026-07-15T14:23:08.417Z"
+  "published_at": "2026-07-15T14:23:08.417123Z"
 }
 ```
 
-| Field          | Format                           | Notes                                                                                                                                             |
-| -------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`           | UUID string                      | Any valid UUID version is accepted. Spoolrail deduplicates recent deliveries by `id`, so reuse an `id` only when retrying the same event.         |
-| `type`         | Non-empty string (max 255 bytes) | Cannot be whitespace-only.                                                                                                                        |
-| `payload`      | JSON object or array             | Scalars and `null` are rejected. Spoolrail emits an empty payload as `[]` rather than `{}`.                                                       |
-| `published_at` | ISO 8601 timestamp with timezone | Spoolrail emits millisecond UTC and accepts `Z` or `±HH:MM` offsets with up to 6 fractional digits. Nanosecond precision (7+ digits) is rejected. |
+| Field          | Format                           | Notes                                                                                                                                                                                                                                                                                                                 |
+| -------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | UUID string                      | Technically any valid UUID is accepted, but Spoolrail emits UUIDv7.                                                                                                                                                                                                                                                   |
+| `type`         | String                           | Up to 255 bytes.                                                                                                                                                                                                                                                                                                      |
+| `payload`      | JSON object                      |                                                                                                                                                                                                                                                                                                                       |
+| `published_at` | ISO 8601 timestamp with timezone | Spoolrail emits:<br>`2026-07-15T14:23:08.417123Z`<br><br>Also supported:<br>`2026-07-15T14:23:08Z`<br>`2026-07-15T14:23:08.417Z`<br>`2026-07-15T14:23:08.417123456Z`<br>`2026-07-15T17:23:08+03:00`<br>`2026-07-15T17:23:08.417+03:00`<br>`2026-07-15T17:23:08.417123+03:00`<br>`2026-07-15T17:23:08.417123456+03:00` |
 
 When Spoolrail consumes an envelope that fails field validation, the message stays in the broker for retry and can block ordered delivery until cleared. See [Invalid Messages](/running-consumers/#invalid-messages).
 

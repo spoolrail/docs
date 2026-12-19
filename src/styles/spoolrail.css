@@ -43,6 +43,10 @@
   font-weight: 700;
 }
 
+.sl-markdown-content td code {
+  white-space: nowrap;
+}
+
 html[data-has-hero] .hero .hero-content-container .actions {
   display: grid;
   grid-template-columns: auto auto;

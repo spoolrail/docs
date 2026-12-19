@@ -25,8 +25,6 @@ $message->publishedAt; // null until published
 $message->transport;   // null until received from a transport
 ```
 
-Messages are immutable. Publishing returns a new instance with a millisecond-precision UTC `publishedAt` value and no transport context; the original message remains unchanged.
-
 ## Publishing
 
 Publish through the default connection:
@@ -45,6 +43,8 @@ $published = Spoolrail::connection('partner')->publish(
     $message,
 );
 ```
+
+Messages are immutable. Publishing returns a new copy with `publishedAt`, leaving the original message unchanged.
 
 A publisher does not declare or select subscriptions. Every subscription already bound to the topic receives its own copy.
 
@@ -135,7 +135,7 @@ Valid names include `orders`, `order_events`, and `orders-v2`. Dotted values suc
 
 ## Payloads and Size
 
-Payloads must be JSON-encodable arrays. Spoolrail rejects values unsupported by `json_encode` before publishing.
+Payloads must be JSON-encodable associative arrays or `[]`, which serialize as JSON objects. Non-empty lists and values unsupported by `json_encode` are rejected.
 
 The complete publication, including headers, may not exceed 256 KiB. `MessageTooLargeException` exposes the actual byte count and limit. Put large documents and binary data in durable storage and publish a reference instead.
 
