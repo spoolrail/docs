@@ -22,34 +22,41 @@ Laravel discovers the package's service provider automatically.
 php artisan spoolrail:install
 ```
 
-The install command publishes `config/spoolrail.php` and creates `routes/subscriptions.php`. Add `--migrations` to also publish the outbox migration. Existing files remain unchanged unless you pass `--force`, which replaces every requested file with the package version.
+The install command publishes `config/spoolrail.php` and creates `routes/subscriptions.php`. Existing files remain unchanged unless you pass `--force`, which replaces every requested file with the package version.
 
-## Application Environment
+:::note
+See [Transactional Outbox](/transactional-outbox/) when publications must commit atomically with database changes.
+:::
 
-Set a stable ownership prefix for subscription resources and select the default connection:
+## Ownership Prefix
+
+Give your app a unique prefix so Spoolrail can tell its resources apart from other apps on the same broker:
 
 ```dotenv
 SPOOLRAIL_PREFIX=warehouse
+```
+
+Set it before consuming messages or syncing subscriptions. Publisher-only apps do not need it.
+
+Use a <strong class="text-highlight">short, stable identifier</strong> for the application. Keep it independent of `APP_NAME` because changing the prefix requires migrating subscriptions. The prefix size is limited to 23 characters.
+
+Everything under this prefix is managed by Spoolrail, so do not reuse it for other tools.
+
+Changing the prefix creates new subscriptions, leaving old ones active until you [remove the retired prefix](/subscriptions/#removing-resources).
+
+## Driver Setup
+
+Select the default broker connection from `config/spoolrail.php`:
+
+```dotenv
 SPOOLRAIL_CONNECTION=rabbitmq
 ```
 
-`SPOOLRAIL_PREFIX` namespaces subscription resources owned by the application. Set it before consuming messages or managing subscriptions, and keep it stable. Publisher-only applications do not need it.
-
-Use a short, stable identifier for the application. Keep it independent of `APP_NAME` because changing the prefix requires migrating subscriptions. It must contain at most 23 characters (letters, digits, single hyphens, and underscores are allowed).
-
-Changing the prefix makes Spoolrail address different subscription resources. After you run `spoolrail:ensure-topology` to create them, resources under the old prefix remain subscribed and may keep collecting messages until you [remove them](/subscriptions/#removing-resources).
-
-The ownership prefix is reserved for Spoolrail-managed subscription resources. Undeclared-subscription cleanup treats every resource in that namespace as application-owned and may delete it when no active subscription declares it.
-
-`SPOOLRAIL_CONNECTION` names a connection from `config/spoolrail.php`. The bundled broker connections are `rabbitmq`, `snssqs`, and `pubsub`.
-
-## Driver Prerequisites
-
 Each broker driver has its own client dependency and environment prerequisites. Follow the guide for every driver the application uses:
 
-- [RabbitMQ](/rabbitmq/#driver-prerequisites)
-- [AWS SNS/SQS](/aws-sns-sqs/#driver-prerequisites)
-- [Google Pub/Sub](/google-pub-sub/#driver-prerequisites)
+- 🐇 [RabbitMQ](/rabbitmq/#driver-prerequisites) (`rabbitmq`)
+- 📦 [AWS SNS/SQS](/aws-sns-sqs/#driver-prerequisites) (`snssqs`)
+- ☁️ [Google Pub/Sub](/google-pub-sub/#driver-prerequisites) (`pubsub`)
 
 ## Multiple Connections
 
@@ -75,15 +82,11 @@ Select a connection when publishing:
 Spoolrail::connection('partner')->publish('orders', $message);
 ```
 
-This publishes through the `partner` connection. The default connection remains unchanged.
-
-Or assign a subscription to it:
+Select a connection when subscribing:
 
 ```php
 Spoolrail::subscribe('orders', 'partner-orders', ProcessPartnerOrderHandler::class)
     ->onConnection('partner');
 ```
 
-## Transactional Outbox
-
-Direct broker publication is the default. See [Transactional Outbox](/transactional-outbox/) when publications must commit atomically with database changes.
+Both examples use the `partner` connection without changing the default.
