@@ -70,7 +70,7 @@ The Management URL may point to the server root or end in `/api`. It must use HT
 
 Alongside the JSON body, Spoolrail sets AMQP `message_id`, `type`, whole-second `timestamp`, and `application_headers` so messages are easy to inspect in RabbitMQ tooling.
 
-On receipt, Spoolrail reads the message itself from the JSON body and exposes AMQP metadata through [transport context](/subscriptions-and-handlers/#transport-context).
+On receipt, Spoolrail reads the message itself from the JSON body and exposes AMQP metadata through [transport context](/handlers/#transport-context).
 
 ## Multiple Hosts
 
@@ -110,7 +110,7 @@ Configure Management API trust separately by replacing its `ca_file` value:
 
 ## Managed Topology
 
-After declaring subscriptions, run [topology synchronization](/subscriptions-and-handlers/#synchronizing-topology) with the Management API credentials configured for the connection. For each declaration, Spoolrail creates or verifies:
+After declaring subscriptions, run [topology synchronization](/subscriptions/#synchronizing-topology) with the Management API credentials configured for the connection. For each declaration, Spoolrail creates or verifies:
 
 - a durable fanout exchange named `{topic}`;
 - a durable subscription named `{ownership-prefix}--{subscription}`; and

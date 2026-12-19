@@ -91,7 +91,7 @@ export default defineConfig({
             { label: "Overview", link: "/" },
             {
               label: "Documentation",
-              link: "/installation-and-configuration/",
+              link: "/installation/",
             },
           ],
           docs: {
@@ -102,16 +102,15 @@ export default defineConfig({
       sidebar: [
         {
           label: "Start Here",
-          items: ["index", "installation-and-configuration"],
+          items: ["index", "installation"],
         },
         {
           label: "Core",
           items: [
             "publishing-messages",
-            "transactional-outbox",
-            "subscriptions-and-handlers",
+            "subscriptions",
+            "handlers",
             "running-consumers",
-            "delivery-guarantees",
           ],
         },
         {
@@ -120,7 +119,13 @@ export default defineConfig({
         },
         {
           label: "Advanced",
-          items: ["events", "testing", "custom-drivers", "interoperability"],
+          items: [
+            "transactional-outbox",
+            "testing",
+            "events",
+            "interoperability",
+            "custom-drivers",
+          ],
         },
       ],
     }),
