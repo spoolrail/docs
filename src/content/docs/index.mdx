@@ -11,7 +11,7 @@ hero:
     file: ../../assets/spoolrail-mark.png
   actions:
     - text: Documentation
-      link: /installation-and-configuration/
+      link: /installation/
       icon: right-arrow
       variant: primary
     - text: Quick start
@@ -32,9 +32,9 @@ import { TabItem, Tabs } from "@astrojs/starlight/components";
 
 - **One portable API:** Switch between brokers without rewriting code.
 - **Runs on Laravel queues:** Delivered messages are dispatched as regular jobs, so you keep Horizon or whatever else you use for queues instead of managing a separate job system.
-- **Safe delivery defaults:** Messages are delivered once and in order by default across every supported driver, with explicit opt-outs when you want to trade those [guarantees](/delivery-guarantees/) for higher throughput.
+- **Safe delivery defaults:** Messages are delivered once and in order by default across every supported driver, with explicit opt-outs when you want to trade those [guarantees](/running-consumers/#message-delivery) for higher throughput.
 - **Built-in transactional outbox:** Commit database changes and message publications atomically using the same [`Spoolrail::publish()`](/transactional-outbox/) API, with per-topic ordered publishing.
-- **Managed broker topology:** Declare [subscriptions](/subscriptions-and-handlers/) in `routes/subscriptions.php` and let Spoolrail create and sync broker resources during deploys instead of configuring them manually.
+- **Managed broker topology:** Declare [subscriptions](/subscriptions/) in `routes/subscriptions.php` and let Spoolrail create and sync broker resources during deploys instead of configuring them manually.
 - **Built to scale:** Sustain [thousands of messages a second](#built-to-scale) per process, and scale horizontally so PHP never becomes your bottleneck.
 
 ## Why a Message Broker?
@@ -60,7 +60,7 @@ Spoolrail keeps resource usage low and throughput predictable as traffic grows.
 - **Minimal network overhead:** Spoolrail reuses broker connections, batches broker requests, and minimizes cache round trips so PHP spends less time waiting on the network.
 - **Tuned for each broker:** Spoolrail does not flatten every driver down to a generic loop. It uses event-driven sockets on RabbitMQ, high-throughput FIFO and batched requests on AWS, and concurrent async pulls and acknowledgments on Google Pub/Sub to match how each broker scales.
 - **An outbox built to keep up:** When the [transactional outbox](/transactional-outbox/) is enabled, [background workers](/transactional-outbox/#scheduling-publication) balance busy topics across parallel processes and isolate failures so one slow topic never holds up the rest.
-- **Scale every layer independently:** Scale outbox workers, [consumer processes](/running-consumers/#consumer-processes) across servers, and Laravel queue workers on their own as publishing, delivery, or handler load grows. When a topic needs even more throughput, add [ordering keys](/publishing-messages/#ordering-keys) or adjust [delivery guarantees](/delivery-guarantees/).
+- **Scale every layer independently:** Scale outbox workers, [consumer processes](/running-consumers/#consumer-processes) across servers, and Laravel queue workers on their own as publishing, delivery, or handler load grows. When a topic needs even more throughput, add [ordering keys](/publishing-messages/#ordering-keys) or adjust [delivery guarantees](/running-consumers/#message-delivery).
 
 There is a dedicated [benchmark suite](https://github.com/spoolrail/benchmarks) maintained on GitHub.
 
@@ -265,7 +265,8 @@ The returned message contains the UUID and UTC publication time that subscribers
 Now that your apps are publishing and consuming messages, here is where to go next:
 
 - **[Publishing Messages](/publishing-messages/):** Customize how messages are built and published to topics.
-- **[Subscriptions and Handlers](/subscriptions-and-handlers/):** Configure how subscriptions route messages to Laravel queues and how handlers behave.
+- **[Subscriptions](/subscriptions/):** Declare subscriptions, sync broker topology, and route messages to Laravel queues.
+- **[Handlers](/handlers/):** Write message handlers and configure queue behavior, transport context, and failure handling.
 - **[Transactional Outbox](/transactional-outbox/):** Commit database changes and message publications together so one never succeeds without the other.
 - **[Running Consumers](/running-consumers/):** Keep Spoolrail consumers running in production.
 - **[Testing](/testing/):** Test publishers and handlers without needing a live broker.

@@ -87,14 +87,14 @@ AWS cannot convert an existing FIFO topic or queue to standard. Migrate without 
 1. Keep the FIFO connection configured. Add a separately named standard connection with `'fifo' => false`, declare replacement subscriptions with new names, and run `spoolrail:ensure-topology`.
 2. Switch publishers to the standard connection. Keep the FIFO connection available for pending outbox publications.
 3. Continue the FIFO consumers until their SQS deliveries and related Laravel queue work are drained. Keep the route while you still need to accept delayed SNS delivery retries.
-4. Remove the FIFO declarations, then delete their subscriptions and unused topic using the [cleanup commands](/subscriptions-and-handlers/#removing-resources).
+4. Remove the FIFO declarations, then delete their subscriptions and unused topic using the [cleanup commands](/subscriptions/#removing-resources).
 5. Remove the FIFO connection after its pending outbox publications and resources are gone.
 
 Changing `fifo` on the existing connection before draining it redirects logical names to replacement resources and can strand old work.
 
 ## Managed Topology
 
-After declaring subscriptions, run [topology synchronization](/subscriptions-and-handlers/#synchronizing-topology). When synchronization needs to create resources, or when pruning unused subscriptions, the AWS credentials it uses must belong to the configured `account_id`.
+After declaring subscriptions, run [topology synchronization](/subscriptions/#synchronizing-topology). When synchronization needs to create resources, or when pruning unused subscriptions, the AWS credentials it uses must belong to the configured `account_id`.
 
 For each declaration, Spoolrail creates or verifies:
 

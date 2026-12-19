@@ -102,7 +102,7 @@ When the application does not require guaranteed ordering, set `'message_orderin
 You do not need to remove ordering keys from existing publication calls. Pub/Sub accepts the keys, but does not guarantee their delivery order for subscriptions with message ordering disabled.
 :::
 
-The `message_ordering` setting is fixed when a subscription is created. If `spoolrail:ensure-topology` finds an existing subscription with a different value, preflight fails before changing topology. Declare a replacement subscription with a new name, drain the original, and remove it through the normal [resource cleanup](/subscriptions-and-handlers/#removing-resources) workflow.
+The `message_ordering` setting is fixed when a subscription is created. If `spoolrail:ensure-topology` finds an existing subscription with a different value, preflight fails before changing topology. Declare a replacement subscription with a new name, drain the original, and remove it through the normal [resource cleanup](/subscriptions/#removing-resources) workflow.
 
 ## Exactly-Once Delivery
 
@@ -114,7 +114,7 @@ Exactly-once delivery is not fixed when a subscription is created. Change `exact
 
 ## Managed Topology
 
-After declaring subscriptions, run [topology synchronization](/subscriptions-and-handlers/#synchronizing-topology). For each declaration, Spoolrail creates or verifies:
+After declaring subscriptions, run [topology synchronization](/subscriptions/#synchronizing-topology). For each declaration, Spoolrail creates or verifies:
 
 - a shared topic named `{topic}`; and
 - an application-owned pull subscription named `{ownership-prefix}--{subscription}` with the connection's ordering and exactly-once settings.

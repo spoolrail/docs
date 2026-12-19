@@ -42,13 +42,27 @@ A single child can wait for broker activity across many subscriptions at the sam
 
 ## Message Delivery
 
+By default, Spoolrail delivers every published message <strong class="text-highlight">once</strong> and <strong class="text-highlight">in order</strong> to each subscription's Laravel queue. This guarantee covers ordinary publication and broker redeliveries.
+
+AWS SNS/SQS and Google Pub/Sub let you trade one or more guarantees for higher throughput. See [AWS standard mode](/aws-sns-sqs/#standard-mode), [Pub/Sub message ordering](/google-pub-sub/#message-ordering), and [Pub/Sub exactly-once delivery](/google-pub-sub/#exactly-once-delivery) for those settings.
+
 Spoolrail acknowledges a message after the selected Laravel queue accepts it. If the queue handoff fails while the transport remains usable, Spoolrail promptly releases the delivery for redelivery. If settlement is uncertain or the process stops first, broker recovery makes the delivery available again.
 
 Spoolrail retains each successful queue handoff for the configured idempotency window (`spoolrail.handoff_idempotency.expiry`). If the same message arrives again on that subscription during that window, Spoolrail acknowledges it without adding another Laravel job.
 
-Once Laravel queue accepts the message, Laravel queue owns handler execution, retries, timeouts, and terminal failure.
-
 Handoff idempotency uses locks from the Laravel cache store configured by `spoolrail.handoff_idempotency.cache_store`. Use a `database` or `redis` store in production because they provide atomic lock release and automatically clean up expired locks.
+
+### What the Guarantee Covers
+
+The guarantee ends when the selected Laravel queue accepts the message. From that point, Laravel queue owns handler execution, retries, timeouts, and terminal failure.
+
+Spoolrail preserves handoff order from the broker to Laravel queue within an ordering group. Whether handlers execute and complete in that order depends on Laravel queue concurrency and retries.
+
+### When a Handler Can Repeat
+
+While unlikely, a duplicate handoff is still possible. For example, the broker might accept an outbox publication without returning confirmation because of a network issue or crash. If the dispatcher stays down until the handoff idempotency window expires, its next attempt can hand off the message again.
+
+Separately, and independent of Spoolrail, Laravel queue may re-run a handler when it fails partway and is retried. Where repeating a handler's effect would cause harm, consider making the handler's work idempotent.
 
 ## Invalid Messages
 
@@ -95,7 +109,7 @@ You can skip `spoolrail:terminate` in containerized environments such as Laravel
 
 During shutdown, each child finishes active batches and releases later receives. The parent waits up to ten seconds before stopping unresponsive children, leaving any remaining messages safely in the broker.
 
-## Installing Supervisor
+### Installing Supervisor
 
 Supervisor monitors the long-lived root command and starts it again whenever it exits. On Ubuntu, install it with:
 
@@ -105,7 +119,7 @@ sudo apt-get install supervisor
 
 Other operating systems may provide Supervisor through their own package manager.
 
-## Supervisor Configuration
+### Supervisor Configuration
 
 Create `/etc/supervisor/conf.d/spoolrail.conf` to start and monitor the default Spoolrail connection:
 
@@ -124,7 +138,7 @@ killasgroup=true
 
 The Artisan path must point to the active release.
 
-## Starting Supervisor
+### Starting Supervisor
 
 After creating the configuration file, update Supervisor and start the process:
 
