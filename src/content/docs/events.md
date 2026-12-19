@@ -15,12 +15,12 @@ namespace App\Providers;
 
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
-use Spoolrail\Spoolrail\Events\MessageConsumed;
-use Spoolrail\Spoolrail\Events\MessageConsuming;
-use Spoolrail\Spoolrail\Events\MessageConsumptionFailed;
 use Spoolrail\Spoolrail\Events\MessagePublicationFailed;
 use Spoolrail\Spoolrail\Events\MessagePublished;
 use Spoolrail\Spoolrail\Events\MessagePublishing;
+use Spoolrail\Spoolrail\Events\MessageQueued;
+use Spoolrail\Spoolrail\Events\MessageQueueing;
+use Spoolrail\Spoolrail\Events\MessageQueueingFailed;
 use Spoolrail\Spoolrail\Events\MessageStaged;
 use Spoolrail\Spoolrail\Events\MessageStaging;
 use Spoolrail\Spoolrail\Events\MessageStagingFailed;
@@ -31,7 +31,7 @@ class AppServiceProvider extends ServiceProvider
     {
         /*
         |--------------------------------------------------------------------------
-        | Storing a message for publication when the transactional outbox is enabled
+        | Staging a message for publication when the transactional outbox is enabled
         |--------------------------------------------------------------------------
         */
 
@@ -98,7 +98,7 @@ class AppServiceProvider extends ServiceProvider
         |--------------------------------------------------------------------------
         */
 
-        Event::listen(function (MessageConsuming $event): void {
+        Event::listen(function (MessageQueueing $event): void {
             // $event->message
             // $event->message->transport?->connectionName
             // $event->message->transport?->topic
@@ -108,7 +108,7 @@ class AppServiceProvider extends ServiceProvider
             // $event->message->transport?->...
         });
 
-        Event::listen(function (MessageConsumed $event): void {
+        Event::listen(function (MessageQueued $event): void {
             // $event->message
             // $event->message->transport?->connectionName
             // $event->message->transport?->topic
@@ -118,7 +118,7 @@ class AppServiceProvider extends ServiceProvider
             // $event->message->transport?->...
         });
 
-        Event::listen(function (MessageConsumptionFailed $event): void {
+        Event::listen(function (MessageQueueingFailed $event): void {
             // $event->message
             // $event->message->transport?->connectionName
             // $event->message->transport?->topic
@@ -134,4 +134,4 @@ class AppServiceProvider extends ServiceProvider
 
 ## Laravel Queue Events
 
-Spoolrail's consumption lifecycle ends when a job is pushed to Laravel queue. Use [Laravel's queue job events](https://laravel.com/framework/docs/queues#job-events) to observe the later handler-processing lifecycle, including execution, retries, and terminal failure.
+Spoolrail's queueing lifecycle ends when a job is pushed to Laravel queue. Use [Laravel's queue job events](https://laravel.com/framework/docs/queues#job-events) to observe the later handler-processing lifecycle, including execution, retries, and terminal failure.
