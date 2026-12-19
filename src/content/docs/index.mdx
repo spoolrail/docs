@@ -181,7 +181,7 @@ Choose a driver below.
   </TabItem>
 </Tabs>
 
-### 5. Create a Handler
+### 5. Create a Message Handler
 
 You can use `spoolrail:handler` to scaffold the class:
 
@@ -228,7 +228,7 @@ Spoolrail::subscribe(
 
 Spoolrail loads this file automatically.
 
-### 7. Create the Broker Resources
+### 7. Sync the Broker Resources
 
 ```bash
 php artisan spoolrail:ensure-topology
@@ -236,7 +236,7 @@ php artisan spoolrail:ensure-topology
 
 Run this command during deployment whenever subscription declarations change.
 
-### 8. Start the Workers
+### 8. Start the Consumer
 
 Run consumers for every subscription on the default Spoolrail connection:
 
@@ -244,7 +244,8 @@ Run consumers for every subscription on the default Spoolrail connection:
 php artisan spoolrail
 ```
 
-Make sure Laravel queue workers are running for the connections and queues selected by your subscriptions.
+{/* prettier-ignore */}
+<p><strong class="text-highlight">Make sure Laravel queue workers are also running</strong> for the connections and queues selected by your subscriptions.</p>
 
 ### 9. Publish a Message
 
@@ -260,8 +261,6 @@ $published = Spoolrail::publish(
 );
 ```
 
-The returned message contains the UUID and UTC publication time that subscribers receive.
-
 ## Next Steps
 
 Now that your apps are publishing and consuming messages, here is where to go next:
@@ -269,6 +268,6 @@ Now that your apps are publishing and consuming messages, here is where to go ne
 - **[Publishing Messages](/publishing-messages/):** Customize outgoing messages beyond the quick-start defaults.
 - **[Subscriptions](/subscriptions/):** Decide which messages you receive and where they are queued.
 - **[Handlers](/handlers/):** Tune how incoming messages are processed and retried.
-- **[Transactional Outbox](/transactional-outbox/):** Keep database writes and outgoing messages in sync.
 - **[Running Consumers](/running-consumers/):** Keep consumers running reliably in production.
+- **[Transactional Outbox](/transactional-outbox/):** Keep database writes and outgoing messages in sync.
 - **[Testing](/testing/):** Test publishers and handlers without a live broker.
