@@ -16,6 +16,8 @@ composer require spoolrail/spoolrail
 
 Laravel discovers the package's service provider automatically.
 
+If your application uses [Laravel Boost](https://laravel.com/ai/boost), run `php artisan boost:update` and select `spoolrail/spoolrail` to install Spoolrail's bundled agent skills.
+
 ## Publish Spoolrail Files
 
 ```bash
