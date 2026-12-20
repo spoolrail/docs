@@ -1,0 +1,27 @@
+name: Sync Live Branch
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  sync-live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Update live branch if tag is latest
+        run: |
+          latest_tag=$(git tag -l 'v*' --sort=-v:refname | head -n 1)
+          if [ "${GITHUB_REF_NAME}" != "${latest_tag}" ]; then
+            echo "Skipping ${GITHUB_REF_NAME} because latest tag is ${latest_tag}."
+            exit 0
+          fi
+          commit=$(git rev-parse "${GITHUB_REF}^{commit}")
+          git push origin "${commit}:refs/heads/live" --force
