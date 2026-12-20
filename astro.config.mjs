@@ -102,7 +102,7 @@ export default defineConfig({
       sidebar: [
         {
           label: "Start Here",
-          items: ["index", "installation"],
+          items: ["index", "installation", "upgrading"],
         },
         {
           label: "Core",
