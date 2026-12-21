@@ -85,6 +85,7 @@ export default defineConfig({
         },
       ],
       customCss: ["./src/styles/spoolrail.css"],
+      routeMiddleware: "./src/routeData.ts",
       plugins: [
         starlightThemeBlack({
           navLinks: [

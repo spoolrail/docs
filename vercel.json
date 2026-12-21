@@ -1,0 +1,56 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "^/.*\\.md$",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/(?:|(?:(?!_astro/|pagefind/)[^.]+?)/?)$",
+      "headers": {
+        "Vary": "Accept"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/$",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": "(?:^|.*,\\s*)text/markdown(?:\\s*;(?!\\s*q=0(?:\\.0+)?(?:\\s*(?:,|;|$)))[^,;]*)*(?:\\s*,.*|$)"
+        }
+      ],
+      "dest": "/index.md",
+      "continue": true
+    },
+    {
+      "src": "^/((?!_astro/|pagefind/)[^.]+?)/?$",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept",
+          "value": "(?:^|.*,\\s*)text/markdown(?:\\s*;(?!\\s*q=0(?:\\.0+)?(?:\\s*(?:,|;|$)))[^,;]*)*(?:\\s*,.*|$)"
+        }
+      ],
+      "dest": "/$1.md",
+      "continue": true
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "handle": "hit"
+    },
+    {
+      "src": "^/.*\\.md$",
+      "headers": {
+        "Content-Type": "text/markdown; charset=utf-8"
+      },
+      "continue": true
+    }
+  ]
+}
