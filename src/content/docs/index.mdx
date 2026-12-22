@@ -64,7 +64,7 @@ Spoolrail keeps resource usage steady and throughput predictable as traffic grow
 - **Minimal network overhead:** Spoolrail reuses connections, batches requests, and minimizes network round trips.
 - **Tuned for each broker:** Spoolrail does not flatten every driver down to a generic loop. It uses multiplexed channels on RabbitMQ, high-throughput mode for FIFO queues on AWS, and concurrent async pulls and acknowledgments on Google Pub/Sub to match how each broker scales.
 - **An outbox built to keep up:** When the [transactional outbox](/transactional-outbox/) is enabled, [background workers](/transactional-outbox/#scheduling-publication) balance busy topics across parallel processes and isolate failures so one slow topic never holds up the rest.
-- **Scale every layer independently:** Scale outbox workers, [consumer processes](/running-consumers/#consumer-processes) across servers, and Laravel queue workers on their own as publishing, delivery, or handler load grows. When a topic needs even more throughput, add [ordering keys](/publishing-messages/#ordering-keys) or adjust [delivery guarantees](/running-consumers/#delivery-guarantees).
+- **Scale every layer independently:** Scale outbox workers, [consumer processes](/running-consumers/#consumer-processes), and Laravel queue workers on their own as publishing, delivery, or handler load grows. When a topic needs even more throughput, add [ordering keys](/publishing-messages/#ordering-keys) or adjust [delivery guarantees](/running-consumers/#delivery-guarantees).
 
 ## Package Goals
 

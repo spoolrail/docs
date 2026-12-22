@@ -47,6 +47,7 @@ Publish `config/spoolrail.php` to configure the complete RabbitMQ connection:
     'publisher_confirm_timeout' => 60,
     'heartbeat' => 60,
     'prefetch' => 10,
+    'single_active_consumer' => true,
     'management' => [
         'url' => env('RABBITMQ_MANAGEMENT_URL', 'http://127.0.0.1:15672'),
         'username' => env(
@@ -63,6 +64,8 @@ Publish `config/spoolrail.php` to configure the complete RabbitMQ connection:
 ```
 
 `connection_timeout` and `heartbeat` control AMQP connections. `prefetch` limits the unacknowledged messages held for each subscription while subscriptions share a consumer process. `publisher_confirm_timeout` controls how long each publication attempt waits for broker confirmation.
+
+`single_active_consumer` protects message order by preventing RabbitMQ from splitting a subscription's messages between consumers. Changing it later requires recreating the subscription.
 
 The Management URL may point to the server root or end in `/api`. It must use HTTP or HTTPS and cannot contain embedded credentials, a query string, or a fragment.
 
