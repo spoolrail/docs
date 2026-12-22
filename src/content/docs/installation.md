@@ -46,6 +46,8 @@ Use a <strong class="text-highlight">short, stable identifier</strong> for the a
 
 Everything under this prefix is managed by Spoolrail, so do not reuse it for other tools.
 
+The prefix does not separate environments, because topics are shared by every app on the broker. Give staging and production their own RabbitMQ virtual host, AWS account, or Google Cloud project.
+
 Changing the prefix creates new subscriptions, leaving old ones active until you [remove the retired prefix](/subscriptions/#removing-resources).
 
 ## Driver Setup
