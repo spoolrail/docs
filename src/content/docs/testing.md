@@ -40,25 +40,28 @@ The closure receives the payload, headers, ordering key, and connection name, an
 
 Use the fake for producer-side assertions. It does not run transport-portability validation or exercise publication mode, outbox transactions, or delivery guarantees. Use an unfaked `array` connection when a test depends on portability validation, routing, queue handoff, or handler behavior.
 
-## Using the Array Connection
+## Testing a Handler
 
-The `array` connection keeps messages in memory for the current PHP process:
+Resolve the handler from the container and pass it a message:
 
 ```php
-config([
-    'spoolrail.default' => 'array',
-    'spoolrail.handoff_idempotency.cache_store' => 'array',
-    'queue.default' => 'sync',
-]);
+use App\Messages\ReserveInventoryHandler;
+use App\Services\Inventory;
+use Spoolrail\Spoolrail\Message;
+
+test('reserves inventory for a created order', function (): void {
+    $inventory = $this->mock(Inventory::class);
+    $inventory->shouldReceive('reserve')->once()->with(42);
+
+    app(ReserveInventoryHandler::class)->handle(
+        Message::make('order.created', ['order_id' => 42]),
+    );
+});
 ```
 
-This sends messages through the in-memory Spoolrail connection, keeps handoff idempotency state in memory, and runs handlers through Laravel's synchronous queue connection.
+## Using the Array Connection
 
-Declare subscriptions before publishing. Publish and consume in the same test process; a separate `php artisan` process cannot see the in-memory messages.
-
-On the array connection, `spoolrail` with an explicit subscription returns after it drains that subscription's buffered messages. All-subscription supervision is unavailable because a clean child process cannot observe messages buffered in the test process.
-
-## Testing a Handler
+Use the `array` connection to test the whole path from publishing to handling. It keeps messages in memory, so publish and consume in the same test process.
 
 This Pest test uses the application's real `warehouse-orders` subscription:
 
@@ -67,25 +70,20 @@ use App\Services\Inventory;
 use Spoolrail\Spoolrail\Facades\Spoolrail;
 use Spoolrail\Spoolrail\Message;
 
-test('reserves inventory for an order message', function (): void {
+test('reserves inventory when an order is published', function (): void {
     config([
         'spoolrail.default' => 'array',
+        'spoolrail.outbox.enabled' => false,
         'spoolrail.handoff_idempotency.cache_store' => 'array',
         'queue.default' => 'sync',
     ]);
 
-    $inventory = Mockery::mock(Inventory::class);
-    $inventory->shouldReceive('reserve')
-        ->once()
-        ->with(42);
-
-    app()->instance(Inventory::class, $inventory);
+    $inventory = $this->mock(Inventory::class);
+    $inventory->shouldReceive('reserve')->once()->with(42);
 
     Spoolrail::publish(
         'orders',
-        Message::make('order.created', [
-            'order_id' => 42,
-        ]),
+        Message::make('order.created', ['order_id' => 42]),
     );
 
     $this->artisan('spoolrail', [
@@ -93,6 +91,8 @@ test('reserves inventory for an order message', function (): void {
     ])->assertSuccessful();
 });
 ```
+
+With the `array` connection, always pass a subscription name to `spoolrail`. The command returns after it handles that subscription's messages.
 
 ## Testing Queued Handling
 

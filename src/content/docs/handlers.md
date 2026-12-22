@@ -23,12 +23,18 @@ class ReserveInventoryHandler implements MessageHandler
 
     public function handle(Message $message): void
     {
-        $this->inventory->reserve(
-            (int) $message->payload['order_id'],
-        );
+        $orderId = (int) $message->payload['order_id'];
+
+        match ($message->type) {
+            'order.created' => $this->inventory->reserve($orderId),
+            'order.cancelled' => $this->inventory->release($orderId),
+            default => null,
+        };
     }
 }
 ```
+
+A subscription receives every message type published to its topic, so check `$message->type` and ignore the types the handler does not need.
 
 ## Transport Context
 
@@ -46,15 +52,13 @@ $message->transport?->redelivered;
 $message->transport?->orderingKey;
 ```
 
-The first five properties are always populated on received messages. `headers` is an empty array when the delivery has none and includes all native headers exposed by the broker, which may include broker-added entries or non-string values.
+The first five properties are always populated on received messages. `headers` may also include entries added by the broker and non-string values.
 
 The last four properties come from the broker when present (otherwise `null`) and are separate from `$message->id` and `$message->publishedAt` in the message body:
 
 - **RabbitMQ:** `transportMessageId` (AMQP `message_id`), `transportPublishedAt` (`timestamp`), `redelivered` (redelivered flag), and `orderingKey` (`null`).
 - **AWS:** `transportMessageId` (SQS `MessageId`), `transportPublishedAt` (`SentTimestamp`), `redelivered` (`ApproximateReceiveCount > 1`), and `orderingKey` (`MessageGroupId`).
 - **Google Pub/Sub:** `transportMessageId` (Pub/Sub `messageId`), `transportPublishedAt` (`publishTime`), `redelivered` (`null`), and `orderingKey` (`orderingKey`).
-
-`TransportContext` is captured once when Spoolrail hands a delivery to Laravel queue and is preserved across Laravel queue retries. Only a new broker delivery creates a fresh context. Treat `redelivered` as broker-level diagnostics only. It reflects whether the broker flagged that delivery as repeated, not whether a Laravel worker is retrying the job or whether your handler already ran. Prefetched or batched messages returned to the broker when an earlier message fails handoff can also arrive with `redelivered` set to `true`.
 
 ## Configuring queue attempts, timeouts, middleware, and tags
 
@@ -83,7 +87,8 @@ class ReserveInventoryHandler implements MessageHandler
     public function middleware(Message $message): array
     {
         return [
-            new WithoutOverlapping($message->id),
+            (new WithoutOverlapping("order:{$message->payload['order_id']}"))
+                ->expireAfter(180),
         ];
     }
 

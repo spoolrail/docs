@@ -30,6 +30,25 @@ Subscription names follow the same character rules as [topic names](/publishing-
 
 > The 50-character limit leaves enough room for the ownership prefix and `.fifo` suffix within AWS SQS's 80-character queue name limit.
 
+## Choosing the transport and queue
+
+A subscription can select its Spoolrail connection, Laravel queue connection, and Laravel queue independently:
+
+```php
+Spoolrail::subscribe('orders', 'priority-orders', ProcessPriorityOrderHandler::class)
+    ->onConnection('rabbitmq-secondary')
+    ->onQueueConnection('redis')
+    ->onQueue('broker-priority');
+```
+
+Omitted values use the corresponding application defaults.
+
+### Using the sync queue connection
+
+With Laravel's `sync` queue connection, Spoolrail runs the handler before telling the broker that the delivery is complete. If the handler throws or consumption is interrupted first, Spoolrail does not acknowledge the delivery, so the broker may deliver the same message again.
+
+Always use an asynchronous queue connection in production. Spoolrail can acknowledge the broker delivery as soon as Laravel queue accepts the message, while Laravel queue takes responsibility for running the handler and managing retries, timeouts, concurrency, and terminal failures.
+
 ## Synchronizing Topology
 
 Subscription declarations are the source for managed broker topology. Publishing and consuming do not create broker resources.
@@ -40,7 +59,7 @@ Run the synchronization command during deployment, alongside database migrations
 php artisan spoolrail:ensure-topology
 ```
 
-Spoolrail inspects every referenced managed connection before applying any changes, so an inspection failure changes nothing. A successful synchronization creates missing compatible resources and relationships, but does not convert, replace, or delete existing resources.
+Spoolrail inspects every referenced managed connection before applying any changes, so an inspection failure changes nothing. A successful synchronization creates missing resources and updates settings that can change in place. It does not convert, replace, or delete existing resources.
 
 Resource creation is not transactional. Spoolrail retries short-lived service and rate-limit failures. After a partially applied attempt, both recovery and a later `spoolrail:ensure-topology` run read current broker state and apply only what remains.
 
@@ -74,30 +93,7 @@ Delete an unused topic:
 php artisan spoolrail:delete-topic orders
 ```
 
-The command deletes only a compatible unused topic. Spoolrail refuses the deletion while bindings or subscriptions remain, and the command never deletes subscription resources.
-
-## Choosing the transport and queue
-
-A subscription can select its Spoolrail connection, Laravel queue connection, and Laravel queue independently:
-
-```php
-Spoolrail::subscribe('orders', 'priority-orders', ProcessPriorityOrderHandler::class)
-    ->onConnection('rabbitmq-secondary')
-    ->onQueueConnection('redis')
-    ->onQueue('broker-priority');
-```
-
-- `onConnection` chooses the Spoolrail transport.
-- `onQueueConnection` chooses the Laravel queue connection.
-- `onQueue` chooses the queue within that Laravel connection.
-
-Omitted values use the corresponding application defaults.
-
-### Using the sync queue connection
-
-With Laravel's `sync` queue connection, Spoolrail runs the handler before telling the broker that the delivery is complete. If the handler throws or consumption is interrupted first, Spoolrail does not acknowledge the delivery, so the broker may deliver the same message again.
-
-Prefer an asynchronous queue connection in production. Spoolrail can acknowledge the broker delivery as soon as Laravel queue accepts the message, while Laravel queue takes responsibility for running the handler and managing retries, timeouts, concurrency, and terminal failures.
+Pass `--connection` when the topic is not on the default connection. Spoolrail refuses the deletion while any subscription is still attached to the topic.
 
 ## Moving a Subscription
 
