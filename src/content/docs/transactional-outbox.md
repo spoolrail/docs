@@ -88,15 +88,11 @@ When using sub-minute scheduled tasks, run `php artisan schedule:interrupt` afte
 
 Each invocation works through the rows visible when it starts and then exits. Rows committed during the run wait for the next invocation.
 
-When the command receives `SIGINT`, `SIGTERM`, or `SIGQUIT`, each publisher finishes its current attempt without retrying or starting new work, and exits. In concurrent mode, the command waits up to 10 seconds for workers to finish before stopping any that remain, leaving unpublished rows for the next run.
-
 ## Failure and Recovery
 
 Spoolrail applies its bounded publication retries during each dispatcher run. If those retries are exhausted, the publication remains in the outbox for the next scheduled run.
 
 A failing publication blocks later publications for the same topic on that broker connection, while other publications continue. The command exits non-zero if any attempted publication fails or has an uncertain outcome.
-
-If a concurrent worker exits unexpectedly, the other workers finish without replacing it. The command exits non-zero, and every row the failed worker did not remove remains pending for the next invocation.
 
 The retained row records a short `last_error`, and its `updated_at` value shows when it was last attempted. Spoolrail also reports the failure through Laravel's exception handler. By default, it reports failures for the same row at most once every five minutes, or set `exception_cooldown` to `0` to disable throttling:
 

@@ -48,7 +48,7 @@ AWS SNS/SQS and Google Pub/Sub let you trade one or more guarantees for higher t
 
 Spoolrail acknowledges a message after the selected Laravel queue accepts it. If the queue handoff fails while the transport remains usable, Spoolrail promptly releases the delivery for redelivery. If settlement is uncertain or the process stops first, broker recovery makes the delivery available again.
 
-Spoolrail retains each successful queue handoff for the configured idempotency window (`spoolrail.handoff_idempotency.expiry`). If the same message arrives again on that subscription during that window, Spoolrail acknowledges it without adding another Laravel job.
+Spoolrail remembers each successful queue handoff for 10 minutes by default (`spoolrail.handoff_idempotency.expiry`). If the same message arrives again on that subscription during that window, Spoolrail acknowledges it without adding another Laravel job.
 
 Handoff idempotency uses locks from the Laravel cache store configured by `spoolrail.handoff_idempotency.cache_store`. Use a `database` or `redis` store in production because they provide atomic lock release and automatically clean up expired locks.
 

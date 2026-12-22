@@ -56,9 +56,28 @@ By default, Spoolrail retries broker publication failures up to two times, waiti
 
 If the broker accepts a message but its response does not reach Spoolrail due to a transient failure, a retry can publish the same message again. Spoolrail [deduplicates recent repeats during queue handoff](/running-consumers/#delivery-guarantees).
 
-Retries can extend how long direct publishing waits during a broker failure. Configure them under `spoolrail.publisher_retries`.
+Each attempt waits up to 10 seconds for the broker to respond. Change this with `publish_timeout` on the connection, and configure retries under `spoolrail.publisher_retries`.
 
 When the transactional outbox is enabled, the same retry behavior applies when the outbox dispatcher publishes the message. If those retries are exhausted, the publication remains pending for a later scheduled run.
+
+## Publication Failures
+
+If publishing still fails after its retries, or the broker rejects the message, `publish` throws a `PublicationException`. Catch it when the message is not important enough to interrupt the request:
+
+```php
+use Spoolrail\Spoolrail\Exceptions\PublicationException;
+
+try {
+    Spoolrail::publish(
+        'analytics',
+        Message::make('product.viewed', ['product_id' => $product->id]),
+    );
+} catch (PublicationException $exception) {
+    report($exception);
+}
+```
+
+When a message must not be lost, use the [Transactional Outbox](/transactional-outbox/) instead.
 
 ## Publication Headers
 
@@ -125,7 +144,9 @@ Drivers use the key as follows:
 - AWS standard forwards a supplied key to SQS for fair-queue tenant grouping without ordering or deduplication.
 - Google Pub/Sub keeps messages with the same key in one ordered lane when ordering is enabled and uses one topic-wide lane when the key is omitted. When ordering is disabled, it still forwards a supplied key without making an ordering promise.
 
-Ordering-capable transports preserve handoff order from the broker to Laravel queue within a group, not across groups or subscriptions. Laravel queue concurrency and retries may change handler execution or completion order. See [AWS FIFO Mode and Ordering](/aws-sns-sqs/#fifo-mode-and-ordering) and [Pub/Sub Message Ordering](/google-pub-sub/#message-ordering) for provider-specific behavior and throughput limits.
+Spoolrail delivers the messages in each group to Laravel queue in the order they were published. If your handlers also need to process them in that order, [review your Laravel queue settings](/running-consumers/#what-the-guarantee-covers), because multiple workers and retries can change the processing order.
+
+See [AWS FIFO Mode and Ordering](/aws-sns-sqs/#fifo-mode-and-ordering) and [Pub/Sub Message Ordering](/google-pub-sub/#message-ordering) for throughput limits.
 
 ## Topic Names
 

@@ -44,7 +44,7 @@ Publish `config/spoolrail.php` to configure the complete RabbitMQ connection:
     'vhost' => env('RABBITMQ_VHOST', '/'),
     'ca_file' => null,
     'connection_timeout' => 3,
-    'publisher_confirm_timeout' => 60,
+    'publish_timeout' => 10,
     'heartbeat' => 60,
     'prefetch' => 10,
     'single_active_consumer' => true,
@@ -63,11 +63,9 @@ Publish `config/spoolrail.php` to configure the complete RabbitMQ connection:
 ],
 ```
 
-`connection_timeout` and `heartbeat` control AMQP connections. `prefetch` limits the unacknowledged messages held for each subscription while subscriptions share a consumer process. `publisher_confirm_timeout` controls how long each publication attempt waits for broker confirmation.
+`connection_timeout` and `heartbeat` control AMQP connections. `prefetch` limits the unacknowledged messages held for each subscription while subscriptions share a consumer process.
 
 `single_active_consumer` protects message order by preventing RabbitMQ from splitting a subscription's messages between consumers. Changing it later requires recreating your application's subscriptions on that connection.
-
-The Management URL may point to the server root or end in `/api`. It must use HTTP or HTTPS and cannot contain embedded credentials, a query string, or a fragment.
 
 ## Message Properties
 
@@ -120,3 +118,10 @@ After declaring subscriptions, run [topology synchronization](/subscriptions/#sy
 - a binding from the topic exchange to the subscription.
 
 RabbitMQ's virtual-host `default_queue_type` determines whether newly created subscriptions are classic or quorum. Both types are supported. Quorum subscriptions must have unlimited delivery attempts. If synchronization reports an incompatible exchange, subscription, binding, or delivery limit, fix that resource or choose a new logical name before running the command again.
+
+## Permissions
+
+Your application's RabbitMQ user needs:
+
+- The `configure`, `write`, and `read` permissions on your application's virtual host.
+- The `management` tag, which lets `spoolrail:ensure-topology` create topics and subscriptions.

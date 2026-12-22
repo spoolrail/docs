@@ -35,6 +35,7 @@ Publish `config/spoolrail.php` to configure the bundled connection:
     'receive_batch_size' => 10,
     'acknowledgment_deadline' => 30,
     'connection_timeout' => 3,
+    'publish_timeout' => 10,
 ],
 ```
 
@@ -70,9 +71,11 @@ SPOOLRAIL_GOOGLE_CREDENTIALS='{"type":"service_account",...}'
 
 ### Receive Batch Size
 
-`receive_batch_size` controls how many messages Spoolrail fetches from Pub/Sub per receive. Fetching several messages at once avoids a broker round trip for each message. It defaults to `10` and accepts values from `1` through `1,000`. Raise it for higher throughput on busy subscriptions, or set it to `1` for one-at-a-time receives. Pub/Sub may return fewer messages than requested, and each response is limited to 10 MB. Spoolrail hands returned messages to Laravel queue one at a time.
+`receive_batch_size` controls how many messages Spoolrail fetches from Pub/Sub at once. It defaults to `10` and can be raised to `1,000` for busy subscriptions.
 
-After Pub/Sub returns a batch, the acknowledgment deadline controls how long an unacknowledged message remains unavailable for another pull from that subscription. The default `acknowledgment_deadline` is `30` seconds. See Google's [acknowledgment deadline documentation](https://cloud.google.com/pubsub/docs/subscription-properties) for supported values. Spoolrail acknowledges each message after handing it to Laravel queue, so later worker execution does not use this time. Later messages in the batch may wait while Spoolrail takes turns with other ready subscriptions. If this wait approaches the deadline, either reduce `receive_batch_size` or increase [`consumer.processes`](/running-consumers/#consumer-processes) to shorten it. Alternatively, increase the deadline to allow more time, but expect a longer redelivery delay after a consumer failure. Run `spoolrail:ensure-topology` after changing it.
+Spoolrail has `acknowledgment_deadline` seconds to add each fetched message to Laravel queue before Pub/Sub delivers it again. The time your handler takes on a queue worker does not count. If busy subscriptions need longer, reduce `receive_batch_size` or increase [`consumer.processes`](/running-consumers/#consumer-processes) first.
+
+Raising the deadline also works, but messages held by a crashed consumer then wait longer to be delivered again. Run `spoolrail:ensure-topology` after changing it.
 
 ## Application Default Credentials
 
@@ -119,9 +122,7 @@ After declaring subscriptions, run [topology synchronization](/subscriptions/#sy
 - a shared topic named `{topic}`; and
 - an application-owned pull subscription named `{ownership-prefix}--{subscription}` with the connection's ordering and exactly-once settings.
 
-Publishing and consuming never create these resources as a side effect.
-
-An existing managed subscription must remain attached to the declared topic and use pull delivery. If the physical subscription with that name has another topic or delivery type, synchronization reports incompatible topology instead of repurposing it. Declare a replacement subscription, drain the original, and then remove it.
+To attach a subscription to another topic, follow [Moving a Subscription](/subscriptions/#moving-a-subscription).
 
 ## IAM Permissions
 

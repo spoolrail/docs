@@ -41,6 +41,7 @@ Publish `config/spoolrail.php` to configure the bundled connection:
     'visibility_timeout' => 30,
     'connection_timeout' => 3,
     'request_timeout' => 60,
+    'publish_timeout' => 10,
 ],
 ```
 
@@ -56,19 +57,17 @@ If your application uses generic `AWS_*` variables for an S3-compatible store su
 
 ### Receive Batch Size
 
-`receive_batch_size` controls how many messages Spoolrail fetches from the SQS queue per receive. Fetching several messages at once avoids a broker round trip for each message. It defaults to `10`, the AWS maximum. Set it to `1` for one-at-a-time receives. SQS returns up to the configured number without waiting for a full batch to accumulate. Spoolrail hands returned messages to Laravel queue one at a time.
+`receive_batch_size` controls how many messages Spoolrail fetches from SQS at once. It defaults to `10`, the AWS maximum.
 
-After SQS returns a batch, the visibility timeout controls how long an undeleted message remains unavailable for another receive from that subscription's queue. The default `visibility_timeout` is `30` seconds. See AWS's [`VisibilityTimeout` attribute documentation](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/APIReference/API_SetQueueAttributes.html) for supported values. Spoolrail deletes each message after handing it to Laravel queue, so later worker execution does not use this time. Later messages in the batch may wait while Spoolrail takes turns with other ready subscriptions. If this wait approaches the timeout, either reduce `receive_batch_size` or increase [`consumer.processes`](/running-consumers/#consumer-processes) to shorten it. Alternatively, increase the timeout to allow more time, but expect a longer redelivery delay after a consumer failure. Run `spoolrail:ensure-topology` after changing it.
+Spoolrail has `visibility_timeout` seconds to add each fetched message to Laravel queue before SQS delivers it again. The time your handler takes on a queue worker does not count. If busy subscriptions need longer, reduce `receive_batch_size` or increase [`consumer.processes`](/running-consumers/#consumer-processes) first.
+
+Raising the timeout also works, but messages held by a crashed consumer then wait longer to be delivered again. Run `spoolrail:ensure-topology` after changing it.
 
 ## FIFO Mode and Ordering
 
 FIFO mode is enabled by default. This preserves message order and deduplicates repeated publications within each message group. Spoolrail creates `.fifo` SNS topics and SQS queues with [high throughput](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/high-throughput-fifo.html) enabled.
 
 Without an ordering key, every message for a logical topic uses the same message group. This gives you topic-wide ordering, but even in high-throughput mode, AWS allows that message group to deliver up to 300 messages per second. To increase topic throughput, assign different [ordering keys](/publishing-messages/#ordering-keys) to independent message sequences. Messages sharing an ordering key remain ordered, while different keys may progress in parallel.
-
-Publishing the same `Message` more than once reuses its UUID, so AWS FIFO may deduplicate those publications when they use the same group.
-
-FIFO ordering ends when Spoolrail hands a delivery to Laravel queue; handler concurrency and retries may change execution or completion order.
 
 AWS publishes current per-group and regional limits in its [SNS message-group guidance](https://docs.aws.amazon.com/sns/latest/dg/fifo-message-grouping.html) and [SNS service quotas](https://docs.aws.amazon.com/general/latest/gr/sns.html).
 
