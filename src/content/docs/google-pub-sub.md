@@ -102,7 +102,7 @@ When the application does not require guaranteed ordering, set `'message_orderin
 You do not need to remove ordering keys from existing publication calls. Pub/Sub accepts the keys, but does not guarantee their delivery order for subscriptions with message ordering disabled.
 :::
 
-The `message_ordering` setting is fixed when a subscription is created. If `spoolrail:ensure-topology` finds an existing subscription with a different value, preflight fails before changing topology. Declare a replacement subscription with a new name, drain the original, and remove it through the normal [resource cleanup](/subscriptions/#removing-resources) workflow.
+Changing `message_ordering` later requires recreating your application's subscriptions on that connection. Pause publishers, let consumers drain the subscriptions, and delete them in Google Cloud. Then run `spoolrail:ensure-topology` with the new value before resuming publishers, because Pub/Sub does not keep messages for a subscription that does not exist.
 
 ## Exactly-Once Delivery
 
