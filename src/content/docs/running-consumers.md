@@ -36,7 +36,7 @@ When `spoolrail` starts, it divides the selected connection's subscriptions even
 ],
 ```
 
-A single child can wait for broker activity across many subscriptions at the same time. When several subscriptions have messages ready, it hands one message at a time to Laravel queue and rotates between them, giving each ready subscription a turn. Each additional child is another full Laravel process. Increase `consumer.processes` if subscription backlogs are not clearing quickly enough.
+A single child can wait for broker activity across many subscriptions at the same time. When several subscriptions have messages ready, it hands one message at a time to Laravel queue and rotates between them, giving each ready subscription a turn. Each additional child is another full Laravel process. Increase `consumer.processes` when several busy subscriptions compete for one child.
 
 `idle_wait_milliseconds` controls how long an idle consumer may wait before checking again. Broker activity may wake it sooner. It is not a broker-request timeout and normally should remain `100`.
 
@@ -68,7 +68,7 @@ Separately, and independent of Spoolrail, Laravel queue may re-run a handler whe
 
 Spoolrail validates the envelope before handing a message to Laravel queue. It discards deliveries that cannot represent a message, such as broken JSON or a plain JSON string, and logs an error.
 
-Envelopes with missing or invalid fields remain in the broker for retry by default. For example, a producer might send messages with `published_at` as an integer Unix timestamp instead of a timestamp string. Fixing the producer prevents new invalid messages, but those already in the broker still contain invalid timestamps and keep failing validation on retry.
+Envelopes with missing or invalid fields remain in the broker for retry by default, holding up later messages in the same subscription. For example, a producer might send messages with `published_at` as an integer Unix timestamp instead of a timestamp string. Fixing the producer prevents new invalid messages, but those already in the broker still contain invalid timestamps and keep failing validation on retry.
 
 If you decide to discard those messages, register a callback in a service provider's `boot` method:
 
