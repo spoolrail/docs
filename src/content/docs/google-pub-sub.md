@@ -2,7 +2,7 @@
 title: Google Pub/Sub
 ---
 
-The Google Pub/Sub driver publishes to a shared topic and gives every Spoolrail subscription its own pull subscription. Message ordering and exactly-once delivery are enabled by default and can be configured independently.
+The Google Pub/Sub driver publishes to a shared topic and gives every Spoolrail subscription its own pull subscription. Message ordering is enabled by default.
 
 ## Driver Prerequisites
 
@@ -31,8 +31,8 @@ Publish `config/spoolrail.php` to configure the bundled connection:
     'credentials' => env('SPOOLRAIL_GOOGLE_CREDENTIALS'),
     'endpoint' => env('SPOOLRAIL_GOOGLE_PUBSUB_ENDPOINT'),
     'message_ordering' => true,
-    'exactly_once' => true,
-    'receive_batch_size' => 10,
+    'exactly_once' => false,
+    'receive_batch_size' => 25,
     'acknowledgment_deadline' => 30,
     'connection_timeout' => 3,
     'publish_timeout' => 10,
@@ -71,11 +71,7 @@ SPOOLRAIL_GOOGLE_CREDENTIALS='{"type":"service_account",...}'
 
 ### Receive Batch Size
 
-`receive_batch_size` controls how many messages Spoolrail fetches from Pub/Sub at once. It defaults to `10` and can be raised to `1,000` for busy subscriptions.
-
-Spoolrail has `acknowledgment_deadline` seconds to add each fetched message to Laravel queue before Pub/Sub delivers it again. The time your handler takes on a queue worker does not count. If busy subscriptions need longer, reduce `receive_batch_size` or increase [`consumer.processes`](/running-consumers/#consumer-processes) first.
-
-Raising the deadline also works, but messages held by a crashed consumer then wait longer to be delivered again. Run `spoolrail:ensure-topology` after changing it.
+`receive_batch_size` controls how many messages Spoolrail fetches from Pub/Sub at once. Larger batches can increase throughput on busy subscriptions, but consumers take longer to [stop during deployments](/running-consumers/#deploying-consumers) because they first add the fetched messages to Laravel queue.
 
 ## Application Default Credentials
 
@@ -109,11 +105,11 @@ Changing `message_ordering` later requires recreating your application's subscri
 
 ## Exactly-Once Delivery
 
-Exactly-once delivery is enabled by default to prevent duplicate broker deliveries.
+Pub/Sub's exactly-once delivery is disabled by default. Set `'exactly_once' => true` to have Pub/Sub prevent duplicate deliveries in addition to Spoolrail's own [idempotency check](/running-consumers/#delivery-guarantees), then run `spoolrail:ensure-topology` to update existing subscriptions.
 
-Set `'exactly_once' => false` to use ordinary at-least-once delivery when lower latency or maximum throughput matters more than duplicate-delivery protection. Note that [regional quotas](https://docs.cloud.google.com/pubsub/quotas) only become relevant when Pub/Sub sends your application more than 180,000 messages per minute.
-
-Exactly-once delivery is not fixed when a subscription is created. Change `exactly_once` and run `spoolrail:ensure-topology` to update existing subscriptions in place.
+:::caution
+If Pub/Sub itself enforces both exactly-once delivery and message ordering, its PHP client receives only one or two messages per second for each ordering key. Without ordering keys, the whole topic is limited to that rate. This is why Spoolrail relies on its own idempotency check by default instead of delegating it to Pub/Sub.
+:::
 
 ## Managed Topology
 

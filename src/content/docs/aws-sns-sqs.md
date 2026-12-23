@@ -59,10 +59,6 @@ If your application uses generic `AWS_*` variables for an S3-compatible store su
 
 `receive_batch_size` controls how many messages Spoolrail fetches from SQS at once. It defaults to `10`, the AWS maximum.
 
-Spoolrail has `visibility_timeout` seconds to add each fetched message to Laravel queue before SQS delivers it again. The time your handler takes on a queue worker does not count. If busy subscriptions need longer, reduce `receive_batch_size` or increase [`consumer.processes`](/running-consumers/#consumer-processes) first.
-
-Raising the timeout also works, but messages held by a crashed consumer then wait longer to be delivered again. Run `spoolrail:ensure-topology` after changing it.
-
 ## FIFO Mode and Ordering
 
 FIFO mode is enabled by default. This preserves message order and deduplicates repeated publications within each message group. Spoolrail creates `.fifo` SNS topics and SQS queues with [high throughput](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/high-throughput-fifo.html) enabled.

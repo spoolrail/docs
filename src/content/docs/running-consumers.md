@@ -44,7 +44,7 @@ A single child can wait for broker activity across many subscriptions at the sam
 
 By default, Spoolrail delivers every published message <strong class="text-highlight">once</strong> and <strong class="text-highlight">in order</strong> to each subscription's Laravel queue. This guarantee covers ordinary publication and broker redeliveries.
 
-AWS SNS/SQS and Google Pub/Sub let you trade one or more guarantees for higher throughput. See [AWS standard mode](/aws-sns-sqs/#standard-mode), [Pub/Sub message ordering](/google-pub-sub/#message-ordering), and [Pub/Sub exactly-once delivery](/google-pub-sub/#exactly-once-delivery) for those settings.
+AWS SNS/SQS and Google Pub/Sub let you trade ordering for higher throughput. See [AWS standard mode](/aws-sns-sqs/#standard-mode) and [Pub/Sub message ordering](/google-pub-sub/#message-ordering) for those settings.
 
 Spoolrail acknowledges a message after the selected Laravel queue accepts it. If the queue handoff fails while the transport remains usable, Spoolrail promptly releases the delivery for redelivery. If settlement is uncertain or the process stops first, broker recovery makes the delivery available again.
 
