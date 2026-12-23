@@ -94,20 +94,7 @@ Spoolrail applies its bounded publication retries during each dispatcher run. If
 
 A failing publication blocks later publications for the same topic on that broker connection, while other publications continue. The command exits non-zero if any attempted publication fails or has an uncertain outcome.
 
-The retained row records a short `last_error`, and its `updated_at` value shows when it was last attempted. Spoolrail also reports the failure through Laravel's exception handler. By default, it reports failures for the same row at most once every five minutes, or set `exception_cooldown` to `0` to disable throttling:
-
-```php
-'outbox' => [
-    'enabled' => env('SPOOLRAIL_OUTBOX', false),
-    'concurrency' => env('SPOOLRAIL_OUTBOX_CONCURRENCY', 1),
-    'database_connection' => env('SPOOLRAIL_OUTBOX_DATABASE_CONNECTION'),
-    'table_names' => [
-        'publications' => 'outbox_publications',
-        'locks' => 'outbox_locks',
-    ],
-    'exception_cooldown' => 300,
-],
-```
+The retained row records a short `last_error`, and its `updated_at` value shows when it was last attempted. Spoolrail also reports the failure through Laravel's exception handler. Repeated failures of the same row follow the [`exception_cooldown` setting](/running-consumers/#subscription-recovery).
 
 A later successful attempt deletes the row and writes a recovery message at `notice` level.
 
