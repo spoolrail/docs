@@ -4,7 +4,7 @@ title: Installation
 
 ## Requirements
 
-Spoolrail requires PHP 8.4 or later with the PCNTL extension, Laravel 12 or later, and a configured Laravel queue connection.
+Spoolrail requires PHP 8.4 or later with the PCNTL extension, Laravel 12.10 or later, and a configured Laravel queue connection.
 
 Only the two most recent major Laravel versions are actively supported, generally following [Laravel's support policy](https://laravel.com/php/docs/13.x/releases#support-policy). Laravel 12 support will end in February 2027, and Laravel 14 will be added. PHP version increases will typically be driven by Laravel's requirements and are expected to be less frequent.
 
