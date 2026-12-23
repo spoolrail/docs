@@ -132,6 +132,8 @@ class AppServiceProvider extends ServiceProvider
 }
 ```
 
+If a listener throws, Spoolrail reports the exception through Laravel's exception handler and continues.
+
 ## Laravel Queue Events
 
 Spoolrail's queueing lifecycle ends when a job is pushed to Laravel queue. Use [Laravel's queue job events](https://laravel.com/framework/docs/queues#job-events) to observe the later handler-processing lifecycle, including execution, retries, and terminal failure.
