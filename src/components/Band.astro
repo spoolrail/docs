@@ -1,0 +1,41 @@
+---
+/** The stretch of the network around this page, with its own line lit. */
+import { currentGroupIndex, navGroups } from "./nav";
+import { HEIGHT, routes, stop, WIDTH } from "./network";
+
+const { sidebar } = Astro.locals.starlightRoute;
+const line = currentGroupIndex(sidebar);
+const pages = navGroups(sidebar).flatMap(({ links }, line) =>
+  links.map(({ isCurrent }) => ({ line, isCurrent })),
+);
+const stops = pages.map((page, column) => ({
+  ...page,
+  ...stop(page.line, column),
+}));
+const here = stops.find(({ isCurrent }) => isCurrent) ?? stops[0];
+---
+
+<div class="band" aria-hidden="true">
+  <svg
+    width={WIDTH}
+    height={HEIGHT}
+    viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+    style={`--here:${here.x}px`}
+  >
+    {routes.map((d, index) => index !== line && <path d={d} />)}
+    {
+      stops.map(
+        ({ x, y, line: on }) => on !== line && <circle cx={x} cy={y} r="4" />,
+      )
+    }
+    <path class="lit" d={routes[line]}></path>
+    {
+      stops.map(
+        ({ x, y, line: on, isCurrent }) =>
+          on === line &&
+          !isCurrent && <circle class="lit" cx={x} cy={y} r="4" />,
+      )
+    }
+    <circle class="here" cx={here.x} cy={here.y} r="13"></circle>
+  </svg>
+</div>

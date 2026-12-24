@@ -1,0 +1,29 @@
+---
+/** The stops on either side of this one, each on its own line. */
+import { lineOf } from "./nav";
+
+const { pagination, sidebar, entry } = Astro.locals.starlightRoute;
+const { prev, next } = pagination;
+---
+
+<nav
+  class:list={["turn print:hidden", { terminus: entry.data.hero }]}
+  aria-label="Previous and next page"
+>
+  {
+    prev && (
+      <a href={prev.href} rel="prev" data-line={lineOf(sidebar, prev.href)}>
+        <span>Previous</span>
+        <strong>{prev.label}</strong>
+      </a>
+    )
+  }
+  {
+    next && (
+      <a href={next.href} rel="next" data-line={lineOf(sidebar, next.href)}>
+        <span>Next</span>
+        <strong>{next.label}</strong>
+      </a>
+    )
+  }
+</nav>

@@ -1,0 +1,669 @@
+/*
+ * Documentation layout, banner, typography, code blocks, tables, asides, and tabs.
+ */
+.main-frame {
+  padding-top: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height));
+  padding-inline-start: var(--sl-content-inline-start);
+}
+
+:root:not([data-has-hero]) .content-panel {
+  padding: 0 var(--pad);
+}
+
+:root:not([data-has-hero]) .content-panel .sl-container {
+  margin: 0;
+}
+
+:root:not([data-has-hero]) .content-panel:last-child {
+  padding-block: 1.5rem 5rem;
+}
+
+.content-panel + .content-panel {
+  border: 0;
+}
+
+/* The map keeps to one height, and the stop you are at is right above the title. */
+.band {
+  position: relative;
+  height: 10rem;
+  overflow: clip;
+  border-bottom: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+.band svg {
+  position: absolute;
+  top: 0;
+  left: calc(var(--pad) + 13px);
+  overflow: visible;
+  translate: calc(-1 * var(--here)) 0;
+}
+
+.band path {
+  fill: none;
+  stroke: var(--unlit);
+  stroke-width: 12;
+}
+
+.band path.lit {
+  stroke: var(--line);
+}
+
+.band circle {
+  fill: var(--panel);
+}
+
+.band circle.lit {
+  fill: var(--ring-fill);
+}
+
+.band .here {
+  fill: var(--ring-fill);
+  stroke: var(--ring-ink);
+  stroke-width: 6;
+}
+
+.sign {
+  padding-top: 1.75rem;
+}
+
+.sign h1 {
+  margin: 0 0 0 -0.04em;
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+@media (max-width: 49.99rem) {
+  .band {
+    height: 8rem;
+  }
+
+  .band svg {
+    top: -1.25rem;
+  }
+
+  .sign {
+    padding-top: 1.25rem;
+  }
+}
+
+@media (min-width: 72rem) {
+  [data-has-toc][data-has-sidebar] .main-frame > div {
+    display: flex;
+    gap: var(--pad);
+    padding-inline-end: var(--edge);
+  }
+
+  [data-has-toc][data-has-sidebar] .main-pane {
+    flex: 0 1 calc(var(--sl-content-width) + var(--pad));
+    width: auto;
+    min-width: 0;
+  }
+
+  [data-has-toc][data-has-sidebar] .right-sidebar-container {
+    flex: 1 0 9.75rem;
+    width: auto;
+  }
+
+  [data-has-toc][data-has-sidebar] .content-panel {
+    padding-inline-end: 0;
+  }
+
+  .right-sidebar-container .right-sidebar {
+    position: sticky;
+    top: var(--sl-nav-height);
+    height: auto;
+    max-height: calc(100vh - var(--sl-nav-height));
+    padding: 0;
+    border: 0;
+  }
+}
+
+/* Markdown prose */
+.sl-markdown-content {
+  font-size: 0.9375rem;
+  line-height: 1.7;
+}
+
+.sl-markdown-content .doc-section {
+  margin: 0;
+}
+
+.sl-markdown-content :is(h2, h3, h4) {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+:root:not([data-has-hero]) * + .doc-section > .level-h2 {
+  margin-top: 3.5rem;
+}
+
+:root:not([data-has-hero]) .doc-section > .level-h3 {
+  margin-top: 2.25rem;
+}
+
+.sl-markdown-content :is(ul, ol):not([role="tablist"]) > li::marker {
+  color: var(--mark);
+  font-weight: 700;
+}
+
+.sl-markdown-content a:not(.sl-anchor-link, [role="tab"]) {
+  color: inherit;
+  font-weight: 500;
+  text-decoration-color: var(--mark);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+}
+
+.sl-markdown-content strong a:not(.sl-anchor-link) {
+  font-weight: inherit;
+}
+
+.sl-markdown-content a:not(.sl-anchor-link, [role="tab"]):hover {
+  text-decoration-color: currentColor;
+}
+
+.sl-anchor-link {
+  color: var(--quiet);
+}
+
+.sl-anchor-link:hover {
+  color: var(--mark);
+}
+
+.sl-markdown-content :not(pre) > code {
+  padding: 0.12em 0.4em 0.14em;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--panel);
+  color: inherit;
+  font-size: 0.84em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.sl-markdown-content code.short {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.sl-markdown-content blockquote {
+  padding: 0.25rem 0 0.25rem 1.5rem;
+  border: 0;
+  border-inline-start: 4px solid var(--mark);
+  font-weight: 500;
+}
+
+/* Code blocks (default typography, colors, and wrapping live in ec.config.mjs) */
+.sl-markdown-content .expressive-code {
+  margin-block: 1.125rem 1.375rem;
+}
+
+.expressive-code .frame {
+  border: 1px solid color-mix(in srgb, var(--rule) 90%, var(--ink));
+  border-radius: 6px;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--navy) 5%, transparent),
+    0 6px 16px -10px color-mix(in srgb, var(--navy) 10%, transparent);
+  overflow: hidden;
+}
+
+.expressive-code .frame::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--line, var(--red)) 0%,
+    color-mix(in srgb, var(--line, var(--red)) 35%, transparent) 32%,
+    transparent 68%
+  );
+}
+
+.expressive-code .frame pre {
+  background: linear-gradient(180deg, #f9fbff 0%, #f4f7fc 100%);
+}
+
+:root[data-theme="dark"] .expressive-code .frame {
+  border-color: var(--rule);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 10px 24px -14px rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme="dark"] .expressive-code .frame pre {
+  background: linear-gradient(180deg, #182136 0%, #141c2e 100%);
+}
+
+.expressive-code .frame.is-terminal .header {
+  display: none;
+}
+
+/* Deeply nested lines would otherwise keep a 20ch minimum that phones lack. */
+.expressive-code pre.wrap .ec-line .code {
+  min-width: 0;
+}
+
+/* Single-line shell commands carry a quiet, non-copyable prompt cue. */
+.expressive-code .frame.is-terminal .ec-line:only-child .code::before {
+  content: "$ ";
+  color: var(--quiet);
+  user-select: none;
+}
+
+@media (hover: hover) {
+  .expressive-code .ec-line:not(:only-child) {
+    transition: background-color 0.12s;
+  }
+
+  .expressive-code .ec-line:not(:only-child):hover {
+    background: color-mix(in srgb, var(--line, var(--red)) 5.5%, transparent);
+    box-shadow: inset 2px 0 0 var(--line, var(--red));
+  }
+
+  :root[data-theme="dark"] .expressive-code .ec-line:not(:only-child):hover {
+    background: color-mix(in srgb, var(--line, var(--red)) 8%, transparent);
+  }
+}
+
+/* Copy is always in view, since touch screens have no hover to reveal it. */
+.expressive-code .frame .copy button,
+.expressive-code .frame:hover .copy button:not(:hover) {
+  opacity: 1;
+}
+
+/* The terminal title bar, which the button is placed under, is hidden. */
+.expressive-code .frame:not(.has-title) .copy {
+  inset-block-start: 0.65rem;
+}
+
+.expressive-code .copy button {
+  border-radius: 5px;
+  background: transparent;
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s,
+    scale 0.1s;
+}
+
+.expressive-code .copy button div {
+  display: none;
+}
+
+.expressive-code .copy button:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.expressive-code .copy button:active {
+  scale: 0.94;
+}
+
+.expressive-code .copy button::after {
+  opacity: 0.65;
+  transition: opacity 0.15s;
+}
+
+.expressive-code .copy button:is(:hover, :focus-visible)::after,
+.expressive-code .copy .feedback.show ~ button::after {
+  opacity: 1;
+}
+
+.expressive-code .copy .feedback {
+  --tooltip-bg: var(--ink);
+
+  border-radius: 4px;
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 39.99rem) {
+  .expressive-code pre {
+    --ec-codeFontSize: 0.78125rem;
+    --ec-codePadInl: 0.75rem;
+  }
+}
+
+/* Tables (timetables) */
+@property --cut {
+  inherits: false;
+  initial-value: 0px;
+  syntax: "<length>";
+}
+
+.sl-markdown-content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: color-mix(in srgb, currentcolor 28%, transparent) transparent;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(90deg, #000 calc(100% - var(--cut)), transparent);
+}
+
+@supports (animation-timeline: scroll()) {
+  .sl-markdown-content table {
+    /* Longhands: the minifier folds a timeline into the shorthand, where
+       browsers reject it. */
+    animation-name: run-on;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+@keyframes run-on {
+  0%,
+  85% {
+    --cut: 3.5rem;
+  }
+
+  100% {
+    --cut: 0px;
+  }
+}
+
+@media (min-width: 64rem) {
+  .sl-markdown-content table {
+    display: table;
+  }
+}
+
+.sl-markdown-content :is(th, td) {
+  padding: 0.7rem 1.25rem 0.7rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  line-height: 1.5;
+  vertical-align: baseline;
+}
+
+.sl-markdown-content :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.sl-markdown-content th {
+  border-bottom: 2px solid var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* A third column holds the long examples, so it scrolls instead of shredding. */
+@media (max-width: 47.99rem) {
+  .sl-markdown-content :is(th, td):nth-child(3) {
+    min-width: 19rem;
+  }
+}
+
+/* Service notices */
+.starlight-aside {
+  --notice: var(--blue);
+  padding: 1rem 1.25rem 1.125rem;
+  border: 0;
+  border-inline-start: 5px solid var(--notice);
+  border-radius: 0 4px 4px 0;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.starlight-aside--tip {
+  --notice: var(--green);
+}
+
+.starlight-aside--caution {
+  --notice: var(--mark-3);
+}
+
+.starlight-aside--danger {
+  --notice: var(--red);
+}
+
+.starlight-aside__title {
+  gap: 0.5rem;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.starlight-aside__icon {
+  color: var(--notice);
+}
+
+.starlight-aside__title + .starlight-aside__content {
+  margin-top: 0.25rem;
+}
+
+.starlight-aside__content {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+/* Tabs. One switch with a stop for each choice, and the chosen one lit. */
+starlight-tabs {
+  margin-top: 0.75rem;
+}
+
+starlight-tabs [role="tablist"] {
+  gap: 2px;
+  width: fit-content;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+starlight-tabs .tab {
+  --fill: var(--mark);
+  --on-fill: var(--paper);
+
+  margin: 0;
+}
+
+starlight-tabs .tab > [role="tab"] {
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 1.1rem 0.45rem 0.9rem;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: none;
+  color: var(--quiet);
+  font-weight: 600;
+  white-space: nowrap;
+  outline-color: currentColor;
+  outline-offset: -5px;
+}
+
+starlight-tabs .tab > [role="tab"]::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 1rem;
+  height: 1rem;
+  border: 3px solid var(--fill);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+starlight-tabs .tab > [role="tab"][aria-selected="false"]:hover {
+  background: color-mix(in srgb, var(--fill) 18%, var(--panel));
+  color: var(--ink);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+starlight-tabs .tab > [role="tab"][aria-selected="true"] {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+
+starlight-tabs .tab > [role="tab"][aria-selected="true"]::before {
+  border-color: var(--on-fill);
+  background: var(--on-fill);
+  box-shadow: inset 0 0 0 2px var(--fill);
+}
+
+starlight-tabs > [role="tabpanel"] {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 39.99rem) {
+  starlight-tabs [role="tablist"] {
+    flex-direction: column;
+    width: auto;
+  }
+
+  starlight-tabs .tab > [role="tab"] {
+    width: 100%;
+    padding-block: 0.6rem;
+  }
+}
+
+/* Driver navigation rows and tab brand colors (RabbitMQ, AWS, Google Pub/Sub). */
+.doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li,
+.doc-section[data-section="quick-start"] .tab {
+  --fill: #ff6600;
+  --on-fill: var(--navy);
+}
+
+.doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li:nth-child(2),
+.doc-section[data-section="quick-start"] .tab:nth-child(2) {
+  --fill: #f7a800;
+}
+
+.doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li:nth-child(3),
+.doc-section[data-section="quick-start"] .tab:nth-child(3) {
+  --fill: #1a73e8;
+  --on-fill: #ffffff;
+}
+
+.doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  ul {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li {
+  margin: 0;
+}
+
+.sl-markdown-content
+  .doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li
+  a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.25rem 0.85rem 1.5rem;
+  border-radius: 6px;
+  background: linear-gradient(var(--fill), var(--fill)) 0 / 6px 100% no-repeat
+    color-mix(in srgb, var(--fill) 10%, var(--paper));
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+.sl-markdown-content
+  .doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li
+  a
+  code {
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  transition: color 0.2s;
+}
+
+.doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li
+  a::after {
+  content: "→" / "";
+  color: var(--quiet);
+  font-weight: 500;
+  transition:
+    color 0.2s,
+    translate 0.2s;
+}
+
+.sl-markdown-content
+  .doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li
+  a:hover {
+  background-color: color-mix(in srgb, var(--fill) 17%, var(--paper));
+}
+
+.sl-markdown-content
+  .doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li
+  a:hover
+  code {
+  color: var(--ink);
+}
+
+.doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li
+  a:hover::after {
+  color: var(--ink);
+  translate: 4px;
+}

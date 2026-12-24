@@ -1,0 +1,52 @@
+---
+import MobileMenuToggle from "@astrojs/starlight/components/MobileMenuToggle.astro";
+
+import { currentGroupIndex } from "./nav";
+import Band from "./Band.astro";
+
+const { hasSidebar, sidebar } = Astro.locals.starlightRoute;
+---
+
+<div class="page" data-line={hasSidebar ? currentGroupIndex(sidebar) : 0}>
+  <header class="header"><slot name="header" /></header>
+  {
+    hasSidebar && (
+      <nav
+        class="sidebar print:hidden"
+        aria-label={Astro.locals.t("sidebarNav.accessibleLabel")}
+      >
+        <MobileMenuToggle />
+        <div popover id="starlight__sidebar" class="sidebar-pane">
+          <slot name="sidebar" />
+        </div>
+      </nav>
+    )
+  }
+  <div class="main-frame">
+    {hasSidebar && <Band />}
+    <slot />
+  </div>
+</div>
+
+<script>
+  /* The sidebar is a popover only where it is the mobile menu. */
+  const pane = document.getElementById("starlight__sidebar");
+  const desktop = matchMedia("(min-width: 50em)");
+
+  if (pane) {
+    const reset = () => {
+      pane.popover = desktop.matches ? null : "auto";
+    };
+    reset();
+    desktop.addEventListener("change", reset);
+
+    // Keeps the keyboard inside the header and menu while the menu is open.
+    pane.addEventListener("toggle", ({ newState }) => {
+      for (const el of document.querySelectorAll(
+        ".main-frame, .sl-skip-link",
+      )) {
+        el.toggleAttribute("inert", newState === "open");
+      }
+    });
+  }
+</script>

@@ -1,0 +1,39 @@
+---
+import Search from "@astrojs/starlight/components/Search.astro";
+import SocialIcons from "@astrojs/starlight/components/SocialIcons.astro";
+
+import Mark from "./Mark.astro";
+import { navGroups } from "./nav";
+import ThemeToggle from "./ThemeToggle.astro";
+
+const isHome = Boolean(Astro.locals.starlightRoute.entry.data.hero);
+
+/* A search result carries the color of the line its page is on. */
+const resultLines = navGroups(Astro.locals.starlightRoute.sidebar)
+  .map(({ links }, line) => {
+    const pages = links
+      .filter(({ href }) => href !== "/")
+      .map(({ href }) => `[href^="${href}"]`);
+    return `.pagefind-ui__result:has(${pages.join()}){--mark:var(--mark-${line})}`;
+  })
+  .join("");
+---
+
+<div class="top">
+  <a class="brand" href="/">
+    <Mark />
+    <span translate="no">Spoolrail</span>
+  </a>
+  <nav class="top-links" aria-label="Site">
+    <a href="/" aria-current={isHome ? "page" : undefined}>Overview</a>
+    <a href="/installation/" aria-current={isHome ? undefined : "true"}
+      >Documentation</a
+    >
+  </nav>
+  <Search />
+  <div class="top-tools">
+    <SocialIcons />
+    <ThemeToggle />
+  </div>
+</div>
+<style is:inline set:html={resultLines}></style>

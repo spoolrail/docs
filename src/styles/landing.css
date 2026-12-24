@@ -1,0 +1,668 @@
+/*
+ * Landing page. The content's line sits at --line-x, and the hero's red line
+ * comes down to meet it there.
+ */
+[data-has-hero] {
+  --page: 72rem;
+  --side: clamp(1.25rem, 3.34vw, 3rem);
+  --gut: 3.5rem;
+  /* Not --sl-content-width, which Starlight widens on this page. */
+  --column: calc(var(--gut) + 49rem);
+  --line-x: max(var(--side), (100vw - var(--column)) / 2);
+  --w: 10px;
+  --sl-text-h2: 1.875rem;
+}
+
+[data-has-hero] :is(.main-frame, .content-panel, main) {
+  padding: 0;
+}
+
+[data-has-hero] .main-frame {
+  padding-top: var(--sl-nav-height);
+}
+
+[data-has-hero] .content-panel .sl-container {
+  max-width: none;
+}
+
+.hero {
+  --map-x: calc(100vw - var(--edge) - 34.5rem);
+
+  position: relative;
+  height: 37.75rem;
+  overflow: clip;
+}
+
+.hero-copy {
+  position: relative;
+  width: calc(var(--map-x) - var(--edge) - 4rem);
+  margin-inline-start: var(--edge);
+  padding-top: 5.75rem;
+}
+
+.hero h1 {
+  /* The word is 3.72 times as wide as its size. */
+  --size: min(9rem, (var(--map-x) - var(--edge) - 4rem) / 3.72);
+
+  margin: 0 0 0 -0.04em;
+  color: var(--ink);
+  font-size: var(--size);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.hero .tagline {
+  max-width: 36rem;
+  margin: 1.5rem 0 0;
+  font-size: 1.125rem;
+  letter-spacing: -0.012em;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.hero .tagline strong {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.actions a {
+  padding: 0.7rem 1.5rem;
+  border-radius: 99px;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.actions a[data-variant="primary"] {
+  background: var(--red);
+  color: var(--on-red);
+}
+
+.actions a[data-variant="primary"]:hover {
+  background: color-mix(in srgb, var(--red) 86%, var(--ink));
+}
+
+.actions a[data-variant="secondary"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.actions a[data-variant="secondary"]:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.actions a[data-variant="minimal"] {
+  width: 100%;
+  padding: 0.25rem 0 0;
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.actions a[data-variant="minimal"]:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* Hero map */
+.map {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: var(--map-x);
+  overflow: visible;
+}
+
+.map path,
+.return path {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: var(--w);
+}
+
+/* Thinner than the map and fading out all around, so it stays in the distance. */
+.hero .backdrop {
+  --fade: transparent, #000 16%, #000 76%, transparent;
+
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: calc(100vw - var(--map-x));
+  height: 100%;
+  overflow: visible;
+  fill: var(--paper);
+  stroke: var(--unlit);
+  mask:
+    linear-gradient(var(--fade)),
+    linear-gradient(to right, #000 82%, transparent);
+  mask-composite: intersect;
+}
+
+.hero .backdrop-left {
+  inset: 0 auto 0 0;
+  width: var(--edge);
+  overflow: hidden;
+  mask:
+    linear-gradient(var(--fade)),
+    linear-gradient(to left, #000 76%, transparent);
+  mask-composite: intersect;
+}
+
+.hero .backdrop-left .left-tracks {
+  transform: translateX(var(--edge));
+}
+
+.hero .backdrop path {
+  fill: none;
+  stroke-width: 6;
+}
+
+.hero .backdrop circle {
+  stroke-width: 4;
+}
+
+.sender,
+.trunk {
+  --line: var(--red);
+}
+
+.invoicing {
+  --line: var(--yellow);
+}
+
+.risk {
+  --line: var(--blue);
+}
+
+.warehouse {
+  --line: var(--green);
+}
+
+.map :is(.stop, .topic) {
+  fill: var(--ring-fill);
+  stroke: var(--ring-ink);
+  stroke-width: calc(var(--w) * 0.4);
+}
+
+/* Every app is a place of its own, with its stop on its own line. */
+.map .app {
+  --tint: color-mix(in srgb, var(--line) 11%, var(--paper));
+
+  fill: var(--tint);
+}
+
+/* What something is called is in ink, and what kind of thing it is stays quiet. */
+.map text {
+  fill: var(--quiet);
+  font-size: var(--small, 0.875rem);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+
+.map .middle {
+  text-anchor: middle;
+}
+
+.map .code {
+  fill: var(--ink);
+  font-family: var(--font-mono);
+  letter-spacing: -0.01em;
+}
+
+.map .name {
+  fill: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.map .topic-name {
+  font-size: 1rem;
+  dominant-baseline: central;
+}
+
+.map .topic-name .code {
+  font-size: 1.625rem;
+  letter-spacing: -0.04em;
+}
+
+/* From under the map back to the page's own line. */
+.return {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  /* Each turn is centered 6px in from its outer edge. */
+  left: calc(var(--line-x) + var(--w) / 2 - 6px);
+  width: calc(var(--map-x) - var(--line-x) - var(--w) / 2 + 12px);
+  height: 5.25rem;
+}
+
+.return svg {
+  position: absolute;
+}
+
+.return svg:first-child {
+  top: 0;
+  right: 0;
+}
+
+.return svg:last-child {
+  bottom: 0;
+  left: 0;
+}
+
+.return::before {
+  content: "";
+  position: absolute;
+  top: calc(42px - var(--w) / 2);
+  inset-inline: 47px;
+  height: var(--w);
+  background: var(--red);
+}
+
+/*
+ * A message leaves its app, the topic takes it in, and every line carries its
+ * own copy to an app that lights up. Then the map rests until the next order.
+ * Everything repeats at the same pace, so each part only has its own start.
+ */
+.map :is(.message, .copy, .halo, .app) {
+  animation: 7s var(--start) cubic-bezier(0.45, 0, 0.35, 1) infinite both;
+}
+
+.map :is(.message, .copy) {
+  fill: var(--ring-ink);
+}
+
+.map .halo {
+  --start: 1.7s;
+
+  fill: none;
+  stroke: var(--red);
+  opacity: 0;
+  animation-name: ring-out;
+  animation-fill-mode: none;
+}
+
+.map .sender .halo {
+  --start: 0.5s;
+}
+
+.map .message {
+  --start: 0.7s;
+
+  animation-name: arrive;
+}
+
+.map .copy {
+  --start: 1.8s;
+
+  animation-name: deliver;
+}
+
+.map .app {
+  --start: 4.6s;
+
+  animation-name: receive;
+}
+
+.map .sender .app {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map :is(.message, .copy, .halo, .app) {
+    animation: none;
+  }
+
+  .map .message {
+    opacity: 0;
+  }
+
+  .map .copy {
+    offset-distance: 100%;
+  }
+}
+
+@keyframes ring-out {
+  from {
+    stroke-width: 6px;
+    opacity: 0.9;
+  }
+  17%,
+  to {
+    stroke-width: 22px;
+    opacity: 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    offset-distance: 0%;
+  }
+  15%,
+  to {
+    offset-distance: 100%;
+  }
+}
+
+@keyframes deliver {
+  from {
+    offset-distance: 0%;
+    opacity: 1;
+  }
+  18%,
+  24% {
+    offset-distance: var(--halfway);
+  }
+  40%,
+  74% {
+    offset-distance: 100%;
+    opacity: 1;
+  }
+  80%,
+  99.9% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+  to {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+}
+
+@keyframes receive {
+  from {
+    fill: var(--tint);
+  }
+  5% {
+    fill: color-mix(in srgb, var(--line) 26%, var(--paper));
+  }
+  26%,
+  to {
+    fill: var(--tint);
+  }
+}
+
+/* The rest of the page is one column beside that line. */
+[data-has-hero] :is(.sl-markdown-content, footer) {
+  gap: 0;
+  max-width: calc(var(--column) + 2 * var(--side));
+  margin: 0 auto;
+  padding: 0 var(--side);
+}
+
+[data-has-hero] .doc-section {
+  /* Holds in the last margin, which would leave a gap in the line. */
+  display: flow-root;
+  position: relative;
+  padding: 3.5rem 0 0 var(--gut);
+}
+
+[data-has-hero] .doc-section:first-of-type {
+  padding-top: 2.5rem;
+}
+
+[data-has-hero] .doc-section::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: var(--w);
+  background: var(--red);
+}
+
+[data-has-hero] .doc-section > .level-h2 {
+  position: relative;
+  margin: 0;
+}
+
+[data-has-hero] .doc-section > .level-h2::before {
+  --ring: 1.75rem;
+
+  top: calc(var(--sl-text-h2) * 0.575);
+  left: calc(var(--w) / 2 - var(--gut));
+  border-width: 5px;
+}
+
+/* Anything with a bold lead-in is a grid of short entries under a rule. */
+.doc-section:is(
+    [data-section="why-spoolrail"],
+    [data-section="built-to-scale"],
+    [data-section="next-steps"]
+  )
+  > ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.75rem 2.5rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-section:is(
+    [data-section="why-spoolrail"],
+    [data-section="built-to-scale"],
+    [data-section="next-steps"]
+  )
+  > ul
+  > li {
+  margin: 0;
+  padding-top: 0.7rem;
+  border-top: 2px solid var(--line, var(--ink));
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.doc-section:is(
+    [data-section="why-spoolrail"],
+    [data-section="built-to-scale"],
+    [data-section="next-steps"]
+  )
+  > ul
+  > li
+  > strong:first-child {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 1.0625rem;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+[data-has-hero] li > strong:first-child .lead-colon {
+  display: none;
+}
+
+/* Each next page is marked with the line it is on. */
+.doc-section[data-section="next-steps"] > ul > li {
+  border-top-width: 4px;
+}
+
+.sl-markdown-content .doc-section[data-section="next-steps"] li > strong a {
+  text-decoration-color: transparent;
+}
+
+.sl-markdown-content
+  .doc-section[data-section="next-steps"]
+  li
+  > strong
+  a:hover {
+  text-decoration-color: var(--mark);
+}
+
+/* Every step is a numbered stop on the line. */
+.doc-section[data-section="quick-start"] > .level-h3 {
+  position: relative;
+  margin-top: 2.5rem;
+}
+
+.doc-section[data-section="quick-start"] > .level-h2 + .level-h3 {
+  margin-top: 1.5rem;
+}
+
+.step {
+  --ring: 2rem;
+
+  top: calc(var(--sl-text-h3) * 0.575);
+  left: calc(var(--w) / 2 - var(--gut));
+  display: grid;
+  place-items: center;
+  border-width: 3px;
+  font-size: 0.9375rem;
+  letter-spacing: 0;
+}
+
+.step::first-line {
+  line-height: 1;
+}
+
+[data-has-hero] footer .meta {
+  display: none;
+}
+
+/* On the landing page, the next page is where the line ends. */
+.turn.terminus {
+  position: relative;
+  margin: 0;
+  padding: 3rem 0 5rem var(--gut);
+  border: 0;
+}
+
+.turn.terminus a {
+  position: relative;
+  margin: 0;
+  text-align: start;
+}
+
+.turn.terminus::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--w);
+  height: calc(3rem + 2.75rem);
+  background: var(--red);
+}
+
+.turn.terminus a::before {
+  --ring: 1.75rem;
+
+  top: 2.75rem;
+  left: calc(var(--w) / 2 - var(--gut));
+}
+
+.turn.terminus strong {
+  font-size: 1.625rem;
+}
+
+/* Too narrow for the map beside the copy, so lead straight into the content. */
+@media (max-width: 63.99rem) {
+  [data-has-hero] {
+    --edge: max(var(--side), (100vw - var(--column)) / 2);
+    /* Set in, so that nothing on the line sticks out past the copy. */
+    --line-x: calc(var(--edge) + 14px - var(--w) / 2);
+  }
+
+  [data-has-hero] :is(.sl-markdown-content, footer) {
+    max-width: none;
+    padding: 0 var(--edge) 0 var(--line-x);
+  }
+
+  .hero {
+    height: auto;
+  }
+
+  .hero-copy {
+    width: auto;
+    margin-inline: var(--edge);
+    padding-block: 2.75rem 1.5rem;
+  }
+
+  .hero h1 {
+    --size: min(8rem, (100vw - 2 * var(--edge)) / 3.72);
+  }
+
+  .hero .tagline {
+    margin-top: 1rem;
+  }
+
+  .actions {
+    margin-top: 1.5rem;
+  }
+
+  .hero .backdrop,
+  .return,
+  .map {
+    display: none;
+  }
+
+  [data-has-hero] .doc-section:first-of-type {
+    padding-top: 2rem;
+  }
+
+  [data-has-hero] .doc-section:first-of-type::before {
+    top: calc(2rem + var(--sl-text-h2) * 0.575);
+  }
+}
+
+@media (max-width: 49.99rem) {
+  [data-has-hero] {
+    --gut: 2.75rem;
+  }
+
+  .step {
+    --ring: 1.75rem;
+
+    font-size: 0.9375rem;
+  }
+
+  [data-has-hero] .top-links {
+    display: flex;
+    margin-inline: 0.75rem 0;
+    font-size: 0.9375rem;
+  }
+
+  [data-has-hero] .top-links a[aria-current="page"] {
+    display: none;
+  }
+
+  /* No menu button follows here, so the last icon lines up with the edge. */
+  [data-has-hero] .top-tools {
+    margin-inline-end: -0.55rem;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  [data-has-hero] {
+    --w: 8px;
+  }
+
+  .doc-section:is(
+      [data-section="why-spoolrail"],
+      [data-section="built-to-scale"],
+      [data-section="next-steps"]
+    )
+    > ul {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+}
+
+/* The smallest phones. The hero's Documentation button goes to the same page as the link. */
+@media (max-width: 23.99rem) {
+  [data-has-hero] .top-links {
+    display: none;
+  }
+}

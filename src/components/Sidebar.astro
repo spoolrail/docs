@@ -1,0 +1,27 @@
+---
+import { navGroups } from "./nav";
+
+const groups = navGroups(Astro.locals.starlightRoute.sidebar);
+---
+
+<div class="network">
+  {
+    groups.map(({ label, links }, index) => (
+      <section data-line={index}>
+        <h2>{label}</h2>
+        <ol>
+          {links.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                aria-current={link.isCurrent ? "page" : undefined}
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))
+  }
+</div>

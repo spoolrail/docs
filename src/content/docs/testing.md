@@ -26,7 +26,8 @@ Spoolrail::connection('partner')->publish(
 Spoolrail::assertPublished(
     'orders',
     'order.created',
-    fn (array $payload, array $headers, ?string $orderingKey): bool => $payload['order_id'] === 42
+    fn (array $payload, array $headers, ?string $orderingKey): bool =>
+        $payload['order_id'] === 42
         && $headers['trace-id'] === 'trace-42'
         && $orderingKey === 'order:42',
 );
