@@ -1,0 +1,172 @@
+/*
+ * Design tokens, Starlight theme mappings, line palette, and shared base rules.
+ */
+:root {
+  --sl-font: var(--font-sans);
+  --sl-font-mono: var(--font-mono);
+
+  --navy: #101c42;
+  --red: #d12f0c;
+  --blue: #1b4fe0;
+  --green: #00784a;
+  --yellow: #ffb700;
+
+  --ink: var(--navy);
+  --paper: #ffffff;
+  --panel: #f1f4fa;
+  --quiet: #56628a;
+  --rule: #d5dbea;
+  --unlit: #d9dfec;
+  --on-red: #ffffff;
+  --ring-ink: var(--navy);
+  --ring-fill: #ffffff;
+  --focus: #1b4fe0;
+
+  /* For thin marks and text on paper, where yellow alone would vanish. */
+  --mark-0: var(--red);
+  --mark-1: var(--blue);
+  --mark-2: var(--green);
+  --mark-3: #a06a00;
+
+  /* Header, sidebar, copy and contents share one grid, centered when wide. */
+  --page: 88rem;
+  --edge: max(clamp(1.25rem, 3.34vw, 3rem), (100vw - var(--page)) / 2);
+  --pad: clamp(1.25rem, 3.6vw, 3.5rem);
+  --w: 6px;
+
+  --sl-nav-height: 4rem;
+  /* Fits the longest line of code in the docs. */
+  --sl-content-width: 49rem;
+  --sl-sidebar-width: calc(var(--edge) + 14.5rem);
+  --sl-text-h2: 1.625rem;
+  --sl-text-h3: 1.25rem;
+  --sl-text-h4: 1.0625rem;
+}
+
+/* Small laptops give some margin to the code. */
+@media (min-width: 72rem) and (max-width: 84.99rem) {
+  :root {
+    --pad: 2rem;
+  }
+}
+
+/* Night service: slate ground, raised panels, and only the lines stay lit. */
+:root[data-theme="dark"] {
+  --red: #ff6a48;
+  --blue: #7aa2ff;
+  --green: #3ccf95;
+  --yellow: #ffc936;
+
+  --ink: #e9edf9;
+  --paper: #0f1626;
+  --panel: #1e2840;
+  --quiet: #a5b0cf;
+  --rule: #38446a;
+  --unlit: #2b3654;
+  --on-red: #1a0904;
+  --ring-ink: #ffffff;
+  --ring-fill: var(--paper);
+  --focus: #9dbaff;
+  --mark-3: var(--yellow);
+}
+
+:root,
+:root[data-theme="light"],
+:root[data-theme="dark"] {
+  --sl-color-white: var(--ink);
+  --sl-color-gray-1: var(--ink);
+  --sl-color-gray-2: var(--ink);
+  --sl-color-gray-3: var(--quiet);
+  --sl-color-gray-4: var(--quiet);
+  --sl-color-gray-5: var(--rule);
+  --sl-color-gray-6: var(--panel);
+  --sl-color-gray-7: var(--paper);
+  --sl-color-black: var(--paper);
+  --sl-color-text: var(--ink);
+  --sl-color-text-accent: var(--ink);
+  --sl-color-text-invert: var(--paper);
+  --sl-color-accent: var(--mark);
+  --sl-color-accent-high: var(--ink);
+  --sl-color-hairline: var(--rule);
+  --sl-color-hairline-light: var(--rule);
+  --sl-color-hairline-shade: transparent;
+  --sl-color-bg-nav: var(--paper);
+  --sl-color-bg-sidebar: var(--paper);
+  --sl-color-backdrop-overlay: color-mix(in srgb, #060b24 72%, transparent);
+}
+
+[data-line="0"] {
+  --line: var(--red);
+  --mark: var(--mark-0);
+}
+[data-line="1"] {
+  --line: var(--blue);
+  --mark: var(--mark-1);
+}
+[data-line="2"] {
+  --line: var(--green);
+  --mark: var(--mark-2);
+}
+[data-line="3"] {
+  --line: var(--yellow);
+  --mark: var(--mark-3);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+code,
+pre {
+  font-variant-ligatures: none;
+}
+
+.page {
+  overflow-x: clip;
+}
+
+/* The tight tracking needs its word spaces back. */
+.page :is(h1, h2, h3, h4, strong, dt) {
+  word-spacing: 0.05em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--yellow);
+  color: var(--navy);
+}
+
+/* The ring marks an interchange, or the stop you are at. */
+.network a[aria-current]::after,
+[data-has-hero] .doc-section > .level-h2::before,
+.step,
+.turn.terminus a::before {
+  --ring: 1.25rem;
+
+  content: "";
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  width: var(--ring);
+  height: var(--ring);
+  border: 4px solid var(--ring-ink);
+  border-radius: 50%;
+  background: var(--ring-fill);
+  translate: -50% -50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

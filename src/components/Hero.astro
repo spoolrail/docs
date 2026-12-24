@@ -1,0 +1,266 @@
+---
+/**
+ * One app publishes a message to a topic, and three others each get their own
+ * copy through their own subscription. The topic, the message and the warehouse's
+ * handler are the quick start's, so the map leads into the code below it.
+ *
+ * The red line the message leaves on runs on down the page as the page's own
+ * line, drawn in pixels from x 0.
+ */
+import { track } from "./track";
+
+const { data } = Astro.locals.starlightRoute.entry;
+const { title = data.title, tagline, actions = [] } = data.hero ?? {};
+
+type Points = Parameters<typeof track>[0];
+
+const apps = [
+  {
+    app: "invoicing",
+    name: "Invoicing",
+    subscription: "tax-invoices",
+    handler: "IssueInvoiceHandler",
+  },
+  {
+    app: "risk",
+    name: "Risk",
+    subscription: "fraud-checks",
+    handler: "ScreenOrderRiskHandler",
+  },
+  {
+    app: "warehouse",
+    name: "Warehouse",
+    subscription: "stock-allocation",
+    handler: "ReserveInventoryHandler",
+  },
+];
+
+const map = {
+  w: 10,
+  /** Between lines that run side by side. */
+  gap: 4,
+  /** Of every bend. */
+  radius: 24,
+  to: 520,
+  sender: { x: -15, y: 54, width: 235, height: 68 },
+  topic: 148,
+  rows: [254, 338, 422],
+  /** Where a subscription is a stop of its own, on the way to its app. */
+  subscription: 136,
+  head: 204,
+  box: { x: 236, width: 316, height: 68 },
+};
+
+/** The rest of the network passes by behind the map, on the same grid. */
+const backdrop: { points: Points; stops: [x: number, y: number][] }[] = [
+  {
+    points: [
+      [246, -20],
+      [246, 30],
+      [312, 96],
+      [570, 96],
+      [636, 162],
+      [636, 470],
+      [700, 534],
+      [2400, 534],
+    ],
+    stops: [
+      [440, 96],
+      [636, 330],
+      [900, 534],
+    ],
+  },
+  {
+    points: [
+      [2400, 232],
+      [770, 232],
+      [706, 168],
+      [706, -20],
+    ],
+    stops: [[900, 232]],
+  },
+  // What the warehouse publishes in turn joins the rest.
+  {
+    points: [
+      [552, 422],
+      [588, 422],
+      [700, 534],
+    ],
+    stops: [],
+  },
+];
+
+/** Mirrors the distant network into the wide left margin without touching copy. */
+const leftBackdrop: { points: Points; stops: [x: number, y: number][] }[] = [
+  {
+    points: [
+      [-86, -20],
+      [-86, 62],
+      [-152, 128],
+      [-152, 356],
+      [-228, 432],
+      [-1200, 432],
+    ],
+    stops: [
+      [-152, 232],
+      [-290, 432],
+    ],
+  },
+  {
+    points: [
+      [-1200, 276],
+      [-296, 276],
+      [-232, 212],
+      [-232, -20],
+    ],
+    stops: [[-232, 96]],
+  },
+];
+
+const { w, gap, topic, rows, radius, subscription, box, sender } = map;
+const end = box.x + w * 3;
+const lines = apps.map((app, index) => {
+  // The line nearest the turn leaves first, so none has to cross another.
+  const x = (w + gap) * (3 - index);
+  const y = rows[index];
+  const bend = w * 3;
+  const { path, length } = track(
+    [
+      [x, topic],
+      [x, y - bend],
+      [x + bend, y],
+      [end, y],
+    ],
+    radius,
+  );
+  const halfway = length - end + subscription;
+  return { ...app, y, path, halfway: `${(100 * halfway) / length}%` };
+});
+
+const pill = {
+  x: -w * 1.3,
+  y: topic - w * 1.3,
+  width: gap * 3 + w * 5.6,
+  height: w * 2.6,
+  rx: w * 1.3,
+};
+
+/* The red line's way back to the left, where the page picks it up. */
+const TURN = 48;
+const turns: Points[] = [
+  [
+    [42, 0],
+    [42, 12],
+    [12, 42],
+    [0, 42],
+  ],
+  [
+    [48, 6],
+    [36, 6],
+    [6, 36],
+    [6, 48],
+  ],
+];
+---
+
+<div class="hero">
+  <div class="hero-copy">
+    <h1 id="_top" data-page-title set:html={title} />
+    {tagline && <p class="tagline" set:html={tagline} />}
+    <div class="actions">
+      {
+        actions.map(({ text, link, variant, attrs = {} }) => (
+          <a href={link} data-variant={variant} {...attrs}>
+            {text}
+          </a>
+        ))
+      }
+    </div>
+  </div>
+  <svg class="backdrop backdrop-left" aria-hidden="true">
+    <g class="left-tracks">
+      {leftBackdrop.map(({ points }) => <path d={track(points, 24).path} />)}
+      {
+        leftBackdrop.map(({ stops }) =>
+          stops.map(([x, y]) => <circle cx={x} cy={y} r="7" />),
+        )
+      }
+    </g>
+  </svg>
+  <svg class="backdrop" aria-hidden="true">
+    {backdrop.map(({ points }) => <path d={track(points, 24).path} />)}
+    {
+      backdrop.map(({ stops }) =>
+        stops.map(([x, y]) => <circle cx={x} cy={y} r="7" />),
+      )
+    }
+  </svg>
+  <svg class="map" style={`--w:${w}px`} aria-hidden="true">
+    <g class="sender">
+      <rect
+        class="app"
+        x={sender.x}
+        y={sender.y - sender.height / 2}
+        width={sender.width}
+        height={sender.height}
+        rx={w}></rect>
+      <path class="trunk" d={`M0 ${sender.y}V${map.to}`}></path>
+      <circle class="halo" cx="0" cy={sender.y} r={w * 1.05}></circle>
+      <circle class="stop" cx="0" cy={sender.y} r={w * 1.05}></circle>
+      <text class="name" x={w * 2.4} y={sender.y - w * 0.6}>Checkout</text>
+      <text x={w * 2.4} y={sender.y + w * 1.6}>
+        publishes{" "}
+        <tspan class="code" dx="3">order.created</tspan>
+      </text>
+    </g>
+    <text class="head middle" x={subscription} y={map.head}>Subscriptions</text>
+    <text class="head" x={box.x} y={map.head}>Laravel apps</text>
+    {
+      lines.map(({ app, name, subscription: sub, handler, path, y }) => (
+        <g class={app}>
+          <rect class="app" {...box} y={y - box.height / 2} rx={w} />
+          <path d={path} />
+          <circle class="stop" cx={subscription} cy={y} r={w * 1.05} />
+          <text class="code middle" x={subscription} y={y - w * 2.1}>
+            {sub}
+          </text>
+          <circle class="stop" cx={end} cy={y} r={w * 1.05} />
+          <text class="name" x={end + w * 2.4} y={y - w * 0.6}>
+            {name}
+          </text>
+          <text class="code" x={end + w * 2.4} y={y + w * 1.6}>
+            {handler}
+          </text>
+        </g>
+      ))
+    }
+    <circle
+      class="message"
+      r={w * 0.4}
+      style={`offset-path:path("M0 ${sender.y}V${topic}")`}></circle>
+    {
+      lines.map(({ path, halfway }) => (
+        <circle
+          class="copy"
+          r={w * 0.4}
+          style={`offset-path:path("${path}");--halfway:${halfway}`}
+        />
+      ))
+    }
+    <rect class="halo" {...pill}></rect>
+    <rect class="topic" {...pill}></rect>
+    <text class="topic-name" x={pill.x + pill.width + w * 1.1} y={topic}>
+      Topic{" "}
+      <tspan class="code" dx="3">orders</tspan>
+    </text>
+  </svg>
+  <div class="return" aria-hidden="true">
+    {
+      turns.map((points) => (
+        <svg width={TURN} height={TURN}>
+          <path class="trunk" d={track(points, 24).path} />
+        </svg>
+      ))
+    }
+  </div>
+</div>

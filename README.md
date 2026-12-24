@@ -1,10 +1,10 @@
 # Spoolrail documentation
 
-The Spoolrail documentation site uses Astro, Starlight, and `starlight-theme-black`.
+The Spoolrail documentation site uses Astro and Starlight.
 
 ## Local development
 
-Use Node.js 22.12 or later.
+Use Node.js 22.23.4 or later.
 
 ```bash
 npm install

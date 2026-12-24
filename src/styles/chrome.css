@@ -1,0 +1,595 @@
+/*
+ * Site chrome: header, sidebar network, table of contents, pagination, and search.
+ */
+
+/* Header */
+.page > .header {
+  position: fixed;
+  z-index: var(--sl-z-index-navbar);
+  inset: 0 0 auto;
+  height: var(--sl-nav-height);
+  padding: 0 var(--edge);
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.top a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.brand .mark {
+  width: 2.1rem;
+  /* The mark's own margin would set it in from the edge. */
+  margin-inline-start: -0.1rem;
+  color: var(--red);
+}
+
+.top-links {
+  display: flex;
+  flex-shrink: 0;
+  gap: 1.75rem;
+  margin-inline: 2.75rem auto;
+  padding-inline-end: 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.top-links a {
+  padding-block: 0.25rem;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 3px
+    no-repeat;
+}
+
+.top-links a:is(:hover, [aria-current]) {
+  background-size: 100% 3px;
+}
+
+.top site-search button[data-open-modal] {
+  flex: 0 1 14rem;
+  width: auto;
+  min-width: 9rem;
+  height: 2.375rem;
+  padding-inline: 1rem;
+  border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+  border-radius: 99px;
+  background: none;
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.top site-search button[data-open-modal]:hover {
+  border-color: currentColor;
+}
+
+.top site-search kbd {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.8125rem;
+}
+
+.top-tools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline: 1rem -0.55rem;
+}
+
+.top-tools a {
+  margin: 0;
+  padding: 0.55rem;
+}
+
+.top-tools :is(a, button):hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 50%;
+}
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* On documentation pages the links line up with the copy. */
+@media (min-width: 50rem) {
+  [data-has-sidebar] .brand {
+    flex-shrink: 0;
+    width: calc(var(--sl-sidebar-width) - var(--edge));
+  }
+
+  [data-has-sidebar] .top-links {
+    margin-inline-start: var(--pad);
+  }
+}
+
+/* The sidebar is the network diagram. */
+.sidebar-pane {
+  position: fixed;
+  z-index: var(--sl-z-index-menu);
+  inset-block: var(--sl-nav-height) 0;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  scrollbar-width: none;
+}
+
+@media (min-width: 50rem) {
+  .sidebar-pane {
+    display: block;
+    width: var(--sl-sidebar-width);
+    border-inline-end: 1px solid var(--rule);
+  }
+}
+
+.network {
+  --row: 1.875rem;
+  /* Room for the ring at the left of the line. */
+  padding: 1.5rem 1rem 4rem calc(var(--edge) + 0.4rem);
+}
+
+.network section {
+  margin: 0;
+}
+
+.network section + section {
+  margin-top: 1.25rem;
+}
+
+.network h2 {
+  margin: 0 0 0.35rem;
+  padding-inline-start: 1.5rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.network ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.network li {
+  position: relative;
+  margin: 0;
+}
+
+/* Each row draws its own stretch, and the caps sit around the end stops. */
+.network li::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: var(--w);
+  background: var(--line);
+}
+
+.network li:first-child::before {
+  top: calc(50% - var(--w));
+  border-radius: 99px 99px 0 0;
+}
+
+.network li:last-child::before {
+  bottom: calc(50% - var(--w));
+  border-radius: 0 0 99px 99px;
+}
+
+.network a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--row);
+  padding-inline-start: 1.5rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.network a:not([aria-current]):hover {
+  text-decoration: underline;
+  text-decoration-color: var(--mark);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+.network a[aria-current="page"] {
+  font-weight: 700;
+}
+
+.network a[aria-current]::after {
+  --ring: 1rem;
+
+  top: 50%;
+  left: calc(var(--w) / 2);
+}
+
+/* On this page */
+.right-sidebar-panel {
+  padding: 2.25rem 0 2rem;
+}
+
+.right-sidebar-panel .sl-container {
+  width: auto;
+  max-width: none;
+}
+
+.right-sidebar-panel h2 {
+  margin: 0 0 0.6rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.right-sidebar-panel ul {
+  padding: 0;
+}
+
+.right-sidebar-panel li {
+  margin: 0;
+}
+
+.right-sidebar-panel li a {
+  padding: 0.3rem 0 0.3rem 0.9rem;
+  border-inline-start: 2px solid var(--rule);
+  border-radius: 0;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.right-sidebar-panel li li a {
+  padding-inline-start: 1.8rem;
+}
+
+.right-sidebar-panel li a:hover {
+  color: var(--ink);
+}
+
+.right-sidebar-panel a[aria-current="true"] {
+  border-color: var(--mark);
+  box-shadow: inset 2px 0 0 var(--mark);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* The contents bar on smaller screens */
+mobile-starlight-toc nav {
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+mobile-starlight-toc summary {
+  gap: 0.75rem;
+  padding-inline: var(--pad);
+  font-size: 0.875rem;
+}
+
+mobile-starlight-toc .toggle {
+  gap: 0.4rem;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  font-weight: 700;
+}
+
+mobile-starlight-toc .display-current {
+  color: var(--quiet);
+}
+
+/* Starlight fills this in on the first scroll, so it starts out blank. */
+mobile-starlight-toc .display-current:empty::before {
+  content: "Overview";
+}
+
+mobile-starlight-toc .dropdown {
+  border-color: var(--rule);
+  box-shadow: 0 1.5rem 3rem #060b2440;
+}
+
+mobile-starlight-toc .isMobile a {
+  padding: 0.7rem var(--pad);
+  border-color: var(--rule);
+  font-size: 0.9375rem;
+}
+
+mobile-starlight-toc .isMobile .isMobile a {
+  padding-inline-start: calc(var(--pad) + 1.25rem);
+}
+
+mobile-starlight-toc .isMobile a[aria-current="true"] {
+  font-weight: 700;
+}
+
+/* Previous and next, each marked with the color of its own line. */
+.turn {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 3.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.turn a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.turn a[rel="next"] {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.turn :is(span, strong) {
+  display: block;
+}
+
+.turn span {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.turn strong {
+  font-size: 1.125rem;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+  text-decoration: underline var(--mark) 3px;
+  text-underline-offset: 0.25em;
+}
+
+.turn a:hover strong {
+  text-decoration-color: currentColor;
+}
+
+/* Search */
+site-search dialog {
+  border: 0;
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 0 0 0 2px var(--ring-ink);
+  color: var(--ink);
+}
+
+[data-theme="dark"] site-search dialog {
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+#starlight__search {
+  --w: 4px;
+  --pagefind-ui-border-width: 0px;
+  --pagefind-ui-border-radius: 0;
+  --pagefind-ui-primary: var(--ink);
+}
+
+#starlight__search .pagefind-ui__search-input {
+  height: 3.5rem;
+  border-bottom: 2px solid var(--ink);
+  background: none;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+#starlight__search .pagefind-ui__search-input::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+
+/* The dialog frames the field already. */
+site-search #starlight__search .pagefind-ui__search-input:focus-visible {
+  outline: 0;
+}
+
+#starlight__search .pagefind-ui__form::before {
+  top: 1.2rem;
+}
+
+#starlight__search .pagefind-ui__search-clear {
+  height: 3.5rem;
+}
+
+#starlight__search .pagefind-ui__message {
+  height: auto;
+  padding: 1.25rem 0 0.5rem;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+/* A result is a stretch of its line, with a stop for every matching heading. */
+#starlight__search .pagefind-ui__result-inner {
+  --row: 2.25rem;
+  gap: 0;
+}
+
+#starlight__search .pagefind-ui__results > * + * {
+  margin-top: 1rem;
+}
+
+#starlight__search
+  .pagefind-ui__result-inner
+  > :is(.pagefind-ui__result-title, .pagefind-ui__result-nested) {
+  position: relative;
+  padding: 0.5rem 1rem 0.5rem 2.5rem;
+  border-radius: 0;
+  background: none;
+}
+
+#starlight__search
+  .pagefind-ui__result-inner
+  > :is(.pagefind-ui__result-title, .pagefind-ui__result-nested):is(
+    :hover,
+    :focus-within
+  ) {
+  outline: 0;
+  background: var(--panel);
+}
+
+#starlight__search
+  .pagefind-ui__result-inner
+  > :is(.pagefind-ui__result-title, .pagefind-ui__result-nested)::before {
+  inset-block: 0;
+  inset-inline-start: 1rem;
+  width: var(--w);
+  background: var(--mark);
+  -webkit-mask: none;
+  mask: none;
+}
+
+#starlight__search
+  .pagefind-ui__result-inner
+  > .pagefind-ui__result-title::before {
+  top: 1.25rem;
+}
+
+#starlight__search
+  .pagefind-ui__result-inner
+  > .pagefind-ui__result-nested:last-child::before {
+  bottom: auto;
+  height: 1.25rem;
+}
+
+#starlight__search .pagefind-ui__result-inner > .pagefind-ui__result-title {
+  font-size: 1.125rem;
+}
+
+#starlight__search
+  .pagefind-ui__result-inner
+  > .pagefind-ui__result-title:only-child::before {
+  content: none;
+}
+
+#starlight__search
+  .pagefind-ui__result-inner
+  > :is(.pagefind-ui__result-title, .pagefind-ui__result-nested)::after {
+  content: "";
+  position: absolute;
+  top: 1.25rem;
+  left: calc(1rem + var(--w) / 2);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mark);
+  translate: -50% -50%;
+}
+
+#starlight__search
+  .pagefind-ui__result-inner
+  > .pagefind-ui__result-title::after {
+  top: 1.375rem;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 4px solid var(--mark);
+  background: var(--paper);
+}
+
+#starlight__search .pagefind-ui__result-excerpt {
+  min-width: 0;
+  margin: 0.125rem 0 0;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+#starlight__search .pagefind-ui__result-link {
+  line-height: 1.5rem;
+}
+
+#starlight__search mark {
+  background: none;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+#starlight__search .pagefind-ui__button {
+  height: 3rem;
+  margin-top: 1.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: none;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+#starlight__search .pagefind-ui__button:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+@media (max-width: 49.99rem) {
+  .network {
+    --row: 2.625rem;
+  }
+
+  .network a {
+    font-size: 1.0625rem;
+  }
+
+  .network h2 {
+    font-size: 1.125rem;
+  }
+
+  .sl-menu-button {
+    inset-inline-end: calc(var(--edge) - 0.4rem);
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+  }
+
+  .top site-search button[data-open-modal] {
+    flex: 0 0 auto;
+    justify-content: center;
+    width: 2.5rem;
+    min-width: 0;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .top-links {
+    display: none;
+    padding-inline-end: 0;
+  }
+
+  .top-tools {
+    margin-inline: 0.25rem;
+  }
+
+  [data-has-sidebar] .top {
+    padding-inline-end: 2.5rem;
+  }
+}

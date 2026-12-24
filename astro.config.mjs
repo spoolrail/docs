@@ -1,11 +1,26 @@
 import starlight from "@astrojs/starlight";
-import { defineConfig } from "astro/config";
-import starlightThemeBlack from "starlight-theme-black";
-
-import spoolrailMark from "./src/assets/spoolrail-mark.png";
+import { defineConfig, fontProviders } from "astro/config";
 
 export default defineConfig({
   site: "https://www.spoolrail.com",
+  fonts: [
+    {
+      provider: fontProviders.fontshare(),
+      name: "Switzer",
+      cssVariable: "--font-sans",
+      weights: [400, 500, 600, 700, 800],
+      styles: ["normal"],
+    },
+    {
+      provider: fontProviders.fontsource(),
+      name: "Geist Mono",
+      cssVariable: "--font-mono",
+      weights: [400, 500],
+      styles: ["normal", "italic"],
+    },
+  ],
+  // Keeps Starlight's own styles easy to override.
+  scopedStyleStrategy: "where",
   integrations: [
     starlight({
       title: "Spoolrail",
@@ -16,28 +31,28 @@ export default defineConfig({
           tag: "meta",
           attrs: {
             property: "og:image",
-            content: "https://www.spoolrail.com/social-card-671cb8da.jpg",
+            content: "https://www.spoolrail.com/social-card-1cd65df2.png",
           },
         },
         {
           tag: "meta",
           attrs: {
             property: "og:image:type",
-            content: "image/jpeg",
+            content: "image/png",
           },
         },
         {
           tag: "meta",
           attrs: {
             property: "og:image:width",
-            content: "2720",
+            content: "2400",
           },
         },
         {
           tag: "meta",
           attrs: {
             property: "og:image:height",
-            content: "1530",
+            content: "1260",
           },
         },
         {
@@ -45,14 +60,14 @@ export default defineConfig({
           attrs: {
             property: "og:image:alt",
             content:
-              "Spoolrail logo and tagline beside a train crossing a misty bridge.",
+              "Spoolrail logo, Message brokering for Laravel tagline, and supported drivers beside intersecting colored transit lines.",
           },
         },
         {
           tag: "meta",
           attrs: {
             name: "twitter:image",
-            content: "https://www.spoolrail.com/social-card-671cb8da.jpg",
+            content: "https://www.spoolrail.com/social-card-1cd65df2.png",
           },
         },
         {
@@ -60,23 +75,11 @@ export default defineConfig({
           attrs: {
             name: "twitter:image:alt",
             content:
-              "Spoolrail logo and tagline beside a train crossing a misty bridge.",
+              "Spoolrail logo, Message brokering for Laravel tagline, and supported drivers beside intersecting colored transit lines.",
           },
-        },
-        {
-          tag: "script",
-          content: `
-            if (localStorage.getItem('starlight-theme') === null) {
-              localStorage.setItem('starlight-theme', 'dark');
-            }
-          `,
         },
       ],
       favicon: "/favicon.svg",
-      logo: {
-        src: spoolrailMark,
-        alt: "Spoolrail",
-      },
       social: [
         {
           icon: "github",
@@ -86,20 +89,16 @@ export default defineConfig({
       ],
       customCss: ["./src/styles/spoolrail.css"],
       routeMiddleware: "./src/routeData.ts",
-      plugins: [
-        starlightThemeBlack({
-          navLinks: [
-            { label: "Overview", link: "/" },
-            {
-              label: "Documentation",
-              link: "/installation/",
-            },
-          ],
-          docs: {
-            showMarkdownActions: false,
-          },
-        }),
-      ],
+      components: {
+        Head: "./src/components/Head.astro",
+        Header: "./src/components/Header.astro",
+        Hero: "./src/components/Hero.astro",
+        MarkdownContent: "./src/components/MarkdownContent.astro",
+        PageFrame: "./src/components/PageFrame.astro",
+        PageTitle: "./src/components/PageTitle.astro",
+        Pagination: "./src/components/Pagination.astro",
+        Sidebar: "./src/components/Sidebar.astro",
+      },
       sidebar: [
         {
           label: "Start Here",

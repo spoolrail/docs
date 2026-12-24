@@ -1,0 +1,64 @@
+---
+/**
+ * Groups each h2 with the content that follows it, so whole sections can be laid
+ * out without the Markdown sources changing. It also marks the colon after a bold
+ * lead-in, which is hidden where the lead-in is on its own line.
+ * Code names short enough for any screen are kept from breaking, and the hidden
+ * label on terminal frames is kept out of search excerpts. The text of each h2 is
+ * wrapped, so it can stick while the heading itself stays put as a link target.
+ *
+ * On the landing page the quick start's step numbers become stops on the line,
+ * each page in the next steps carries the color of its own line, and the drivers
+ * lose their emoji, since they are told apart by color.
+ */
+import Default from "@astrojs/starlight/components/MarkdownContent.astro";
+
+import { lineOf } from "./nav";
+
+const { entry, sidebar } = Astro.locals.starlightRoute;
+
+const HEADING = /(?=<div class="sl-heading-wrapper level-h2">)/;
+const EMOJI = /<li>\s*\p{Extended_Pictographic}\uFE0F?\s*(?=<a href)/gu;
+const DRIVER_KEY =
+  /<li>(<a [^>]+>)(.*?)<\/a>\s*\((<code[^>]*>.*?<\/code>)\)<\/li>/g;
+const TITLE = /(<h2 [^>]*>)(.*?)(<\/h2>)/s;
+
+let html = await Astro.slots.render("default");
+
+if (entry.data.hero) {
+  html = html
+    .replace(
+      /(<h3 [^>]*>)(\d+)\./g,
+      '$1<span class="step">$2<span class="sr-only">.</span></span>',
+    )
+    .replace(
+      /<li>(?=<strong><a href="([^"#]+)")/g,
+      (_, href) => `<li data-line="${lineOf(sidebar, href)}">`,
+    );
+}
+
+const grouped = html
+  .replace(EMOJI, "<li>")
+  .replace(
+    /<code dir="auto">(?=[^<]{1,20}<)/g,
+    '<code dir="auto" class="short">',
+  )
+  .replace(DRIVER_KEY, "<li>$1<span>$2</span>$3</a></li>")
+  .replaceAll(
+    '<span class="sr-only">Terminal window</span>',
+    '<span class="sr-only" data-pagefind-ignore>Terminal window</span>',
+  )
+  .replaceAll(":</strong>", '<span class="lead-colon">:</span></strong>')
+  .split(HEADING)
+  .map((part) => {
+    const id = part.match(
+      /^<div class="sl-heading-wrapper level-h2"><h2 id="([^"]+)"/,
+    )?.[1];
+    return id
+      ? `<section class="doc-section" data-section="${id}">${part.replace(TITLE, "$1<span>$2</span>$3")}</section>`
+      : part;
+  })
+  .join("");
+---
+
+<Default><Fragment set:html={grouped} /></Default>
