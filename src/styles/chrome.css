@@ -28,6 +28,7 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  color: var(--ink);
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -52,11 +53,13 @@
 
 .top-links a {
   padding-block: 0.25rem;
+  color: var(--prose);
   background: linear-gradient(currentColor, currentColor) 0 100% / 0 3px
     no-repeat;
 }
 
 .top-links a:is(:hover, [aria-current]) {
+  color: var(--ink);
   background-size: 100% 3px;
 }
 
@@ -78,6 +81,18 @@
   border-color: currentColor;
 }
 
+:root[data-theme="dark"] .top site-search button[data-open-modal] {
+  border-color: color-mix(in srgb, var(--ink) 16%, transparent);
+  background: var(--panel);
+  color: var(--quiet);
+}
+
+:root[data-theme="dark"] .top site-search button[data-open-modal]:hover {
+  border-color: color-mix(in srgb, var(--ink) 32%, transparent);
+  background: #171f31;
+  color: var(--ink);
+}
+
 .top site-search kbd {
   padding: 0;
   background: none;
@@ -94,13 +109,33 @@
 }
 
 .top-tools a {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
   margin: 0;
-  padding: 0.55rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.top-tools-sep {
+  width: 1px;
+  height: 1.125rem;
+  margin-inline: 0.15rem;
+  background: var(--rule);
 }
 
 .top-tools :is(a, button):hover {
   background: color-mix(in srgb, currentColor 14%, transparent);
   border-radius: 50%;
+}
+
+:root[data-theme="dark"] .top-tools {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .top-tools :is(a, button):hover {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 .theme-toggle {
@@ -110,9 +145,22 @@
   height: 2.25rem;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background: none;
   color: inherit;
   cursor: pointer;
+}
+
+.theme-toggle .icon-sun {
+  display: none;
+}
+
+:root[data-theme="dark"] .theme-toggle .icon-sun {
+  display: block;
+}
+
+:root[data-theme="dark"] .theme-toggle .icon-moon {
+  display: none;
 }
 
 /* On documentation pages the links line up with the copy. */
@@ -168,6 +216,7 @@
 .network h2 {
   margin: 0 0 0.35rem;
   padding-inline-start: 1.5rem;
+  color: var(--ink);
   font-size: 0.9375rem;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -210,13 +259,14 @@
   align-items: center;
   min-height: var(--row);
   padding-inline-start: 1.5rem;
-  color: var(--ink);
+  color: var(--prose);
   font-size: 0.875rem;
   line-height: 1.25;
   text-decoration: none;
 }
 
 .network a:not([aria-current]):hover {
+  color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--mark);
   text-decoration-thickness: 2px;
@@ -224,6 +274,7 @@
 }
 
 .network a[aria-current="page"] {
+  color: var(--ink);
   font-weight: 700;
 }
 
@@ -301,6 +352,7 @@ mobile-starlight-toc .toggle {
   padding: 0.5rem 0;
   border: 0;
   background: none;
+  color: var(--ink);
   font-weight: 700;
 }
 
@@ -316,6 +368,10 @@ mobile-starlight-toc .display-current:empty::before {
 mobile-starlight-toc .dropdown {
   border-color: var(--rule);
   box-shadow: 0 1.5rem 3rem #060b2440;
+}
+
+:root[data-theme="dark"] mobile-starlight-toc .dropdown {
+  box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.65);
 }
 
 mobile-starlight-toc .isMobile a {
@@ -383,7 +439,18 @@ site-search dialog {
 }
 
 [data-theme="dark"] site-search dialog {
-  box-shadow: 0 0 0 1px var(--rule);
+  background: var(--panel);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent),
+    0 24px 60px -12px rgba(0, 0, 0, 0.78);
+}
+
+:root[data-theme="dark"] #starlight__search .pagefind-ui__search-input {
+  border-bottom-color: color-mix(in srgb, var(--ink) 24%, transparent);
+}
+
+:root[data-theme="dark"] #starlight__search .pagefind-ui__search-input:focus {
+  border-bottom-color: color-mix(in srgb, var(--ink) 52%, transparent);
 }
 
 #starlight__search {
@@ -457,6 +524,16 @@ site-search #starlight__search .pagefind-ui__search-input:focus-visible {
   background: var(--panel);
 }
 
+:root[data-theme="dark"]
+  #starlight__search
+  .pagefind-ui__result-inner
+  > :is(.pagefind-ui__result-title, .pagefind-ui__result-nested):is(
+    :hover,
+    :focus-within
+  ) {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
 #starlight__search
   .pagefind-ui__result-inner
   > :is(.pagefind-ui__result-title, .pagefind-ui__result-nested)::before {
@@ -516,6 +593,13 @@ site-search #starlight__search .pagefind-ui__search-input:focus-visible {
   background: var(--paper);
 }
 
+:root[data-theme="dark"]
+  #starlight__search
+  .pagefind-ui__result-inner
+  > .pagefind-ui__result-title::after {
+  background: var(--panel);
+}
+
 #starlight__search .pagefind-ui__result-excerpt {
   min-width: 0;
   margin: 0.125rem 0 0;
@@ -550,6 +634,15 @@ site-search #starlight__search .pagefind-ui__search-input:focus-visible {
   color: var(--paper);
 }
 
+:root[data-theme="dark"] #starlight__search .pagefind-ui__button {
+  border-width: 1.5px;
+  border-color: color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
+:root[data-theme="dark"] #starlight__search .pagefind-ui__button:hover {
+  border-color: var(--ink);
+}
+
 @media (max-width: 49.99rem) {
   .network {
     --row: 2.625rem;
@@ -570,7 +663,8 @@ site-search #starlight__search .pagefind-ui__search-input:focus-visible {
     color: var(--ink);
   }
 
-  .top site-search button[data-open-modal] {
+  .top site-search button[data-open-modal],
+  :root[data-theme="dark"] .top site-search button[data-open-modal] {
     flex: 0 0 auto;
     justify-content: center;
     width: 2.5rem;
@@ -578,6 +672,8 @@ site-search #starlight__search .pagefind-ui__search-input:focus-visible {
     margin-inline-start: auto;
     padding: 0;
     border: 0;
+    background: none;
+    color: var(--ink);
   }
 
   .top-links {
@@ -586,7 +682,12 @@ site-search #starlight__search .pagefind-ui__search-input:focus-visible {
   }
 
   .top-tools {
+    gap: 0.125rem;
     margin-inline: 0.25rem;
+  }
+
+  .top-tools-sep {
+    display: none;
   }
 
   [data-has-sidebar] .top {

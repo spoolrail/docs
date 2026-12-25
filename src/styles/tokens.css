@@ -12,6 +12,7 @@
   --yellow: #ffb700;
 
   --ink: var(--navy);
+  --prose: var(--ink);
   --paper: #ffffff;
   --panel: #f1f4fa;
   --quiet: #56628a;
@@ -52,21 +53,24 @@
 
 /* Night service: slate ground, raised panels, and only the lines stay lit. */
 :root[data-theme="dark"] {
-  --red: #ff6a48;
-  --blue: #7aa2ff;
-  --green: #3ccf95;
-  --yellow: #ffc936;
+  color-scheme: dark;
 
-  --ink: #e9edf9;
-  --paper: #0f1626;
-  --panel: #1e2840;
-  --quiet: #a5b0cf;
-  --rule: #38446a;
-  --unlit: #2b3654;
-  --on-red: #1a0904;
-  --ring-ink: #ffffff;
+  --red: #e94d2e;
+  --blue: #558aff;
+  --green: #28bf84;
+  --yellow: #f2bd2e;
+
+  --ink: #edf1fa;
+  --prose: #c5cee0;
+  --paper: #0b0e16;
+  --panel: #121826;
+  --quiet: #8793ae;
+  --rule: #222b3f;
+  --unlit: #1c2437;
+  --on-red: #ffffff;
+  --ring-ink: #dce4f4;
   --ring-fill: var(--paper);
-  --focus: #9dbaff;
+  --focus: #7da8ff;
   --mark-3: var(--yellow);
 }
 
@@ -75,14 +79,14 @@
 :root[data-theme="dark"] {
   --sl-color-white: var(--ink);
   --sl-color-gray-1: var(--ink);
-  --sl-color-gray-2: var(--ink);
+  --sl-color-gray-2: var(--prose);
   --sl-color-gray-3: var(--quiet);
   --sl-color-gray-4: var(--quiet);
   --sl-color-gray-5: var(--rule);
   --sl-color-gray-6: var(--panel);
   --sl-color-gray-7: var(--paper);
   --sl-color-black: var(--paper);
-  --sl-color-text: var(--ink);
+  --sl-color-text: var(--prose);
   --sl-color-text-accent: var(--ink);
   --sl-color-text-invert: var(--paper);
   --sl-color-accent: var(--mark);
@@ -93,6 +97,10 @@
   --sl-color-bg-nav: var(--paper);
   --sl-color-bg-sidebar: var(--paper);
   --sl-color-backdrop-overlay: color-mix(in srgb, #060b24 72%, transparent);
+}
+
+:root[data-theme="dark"] {
+  --sl-color-backdrop-overlay: color-mix(in srgb, #03050c 78%, transparent);
 }
 
 [data-line="0"] {

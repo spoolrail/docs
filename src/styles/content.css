@@ -45,6 +45,10 @@
   stroke-width: 12;
 }
 
+:root[data-theme="dark"] .band path:not(.lit) {
+  stroke: #222b40;
+}
+
 .band path.lit {
   stroke: var(--line);
 }
@@ -133,10 +137,15 @@
 }
 
 .sl-markdown-content :is(h2, h3, h4) {
+  color: var(--ink);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.15;
   text-wrap: balance;
+}
+
+.sl-markdown-content :is(strong, b, dt) {
+  color: var(--ink);
 }
 
 .sl-markdown-content :is(h3, h4) {
@@ -165,11 +174,17 @@
 }
 
 .sl-markdown-content a:not(.sl-anchor-link, [role="tab"]) {
-  color: inherit;
+  color: var(--ink);
   font-weight: 500;
   text-decoration-color: var(--mark);
   text-decoration-thickness: 2px;
   text-underline-offset: 0.22em;
+}
+
+:root[data-theme="dark"]
+  .sl-markdown-content
+  a:not(.sl-anchor-link, [role="tab"]) {
+  text-decoration-color: color-mix(in srgb, var(--mark) 85%, transparent);
 }
 
 .sl-markdown-content strong a:not(.sl-anchor-link) {
@@ -200,6 +215,12 @@
   box-decoration-break: clone;
 }
 
+:root[data-theme="dark"] .sl-markdown-content :not(pre) > code {
+  border-color: color-mix(in srgb, var(--ink) 11%, transparent);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: #dde5f7;
+}
+
 .sl-markdown-content code.short {
   overflow-wrap: normal;
   white-space: nowrap;
@@ -209,6 +230,7 @@
   padding: 0.25rem 0 0.25rem 1.5rem;
   border: 0;
   border-inline-start: 4px solid var(--mark);
+  color: var(--ink);
   font-weight: 500;
 }
 
@@ -231,14 +253,14 @@
 }
 
 :root[data-theme="dark"] .expressive-code .frame {
-  border-color: var(--rule);
+  border-color: #222b3f;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 10px 24px -14px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 12px 28px -16px rgba(0, 0, 0, 0.72);
 }
 
 :root[data-theme="dark"] .expressive-code .frame pre {
-  background: linear-gradient(180deg, #182136 0%, #141c2e 100%);
+  background: linear-gradient(180deg, #121725 0%, #0e131f 100%);
 }
 
 .expressive-code .frame.is-terminal .header {
@@ -268,7 +290,7 @@
   }
 
   :root[data-theme="dark"] .expressive-code .ec-line:not(:only-child):hover {
-    background: color-mix(in srgb, var(--line, var(--red)) 8%, transparent);
+    background: color-mix(in srgb, var(--line, var(--red)) 9%, transparent);
   }
 }
 
@@ -308,6 +330,10 @@
 .expressive-code .copy button::after {
   opacity: 0.65;
   transition: opacity 0.15s;
+}
+
+:root[data-theme="dark"] .expressive-code .copy button::after {
+  opacity: 0.48;
 }
 
 .expressive-code .copy button:is(:hover, :focus-visible)::after,
@@ -396,6 +422,10 @@
   font-weight: 700;
 }
 
+:root[data-theme="dark"] .sl-markdown-content th {
+  border-bottom-color: color-mix(in srgb, var(--ink) 28%, var(--paper));
+}
+
 /* A third column holds the long examples, so it scrolls instead of shredding. */
 @media (max-width: 47.99rem) {
   .sl-markdown-content :is(th, td):nth-child(3) {
@@ -411,7 +441,13 @@
   border-inline-start: 5px solid var(--notice);
   border-radius: 0 4px 4px 0;
   background: var(--panel);
-  color: var(--ink);
+  color: var(--prose);
+}
+
+:root[data-theme="dark"] .starlight-aside {
+  border: 1px solid color-mix(in srgb, var(--notice) 18%, var(--rule));
+  border-inline-start: 4px solid var(--notice);
+  background: color-mix(in srgb, var(--notice) 5%, var(--panel));
 }
 
 .starlight-aside--tip {
@@ -512,6 +548,31 @@ starlight-tabs .tab > [role="tab"][aria-selected="true"]::before {
   box-shadow: inset 0 0 0 2px var(--fill);
 }
 
+:root[data-theme="dark"]
+  starlight-tabs
+  .tab
+  > [role="tab"][aria-selected="false"]:hover {
+  background: color-mix(in srgb, var(--fill) 12%, var(--panel));
+}
+
+:root[data-theme="dark"]
+  starlight-tabs
+  .tab
+  > [role="tab"][aria-selected="true"] {
+  background: color-mix(in srgb, var(--fill) 12%, #182032);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fill) 45%, transparent);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"]
+  starlight-tabs
+  .tab
+  > [role="tab"][aria-selected="true"]::before {
+  border-color: var(--fill);
+  background: var(--fill);
+  box-shadow: inset 0 0 0 2px #182032;
+}
+
 starlight-tabs > [role="tabpanel"] {
   margin-top: 1.5rem;
 }
@@ -556,6 +617,40 @@ starlight-tabs > [role="tabpanel"] {
 .doc-section[data-section="quick-start"] .tab:nth-child(3) {
   --fill: #1a73e8;
   --on-fill: #ffffff;
+}
+
+:root[data-theme="dark"]
+  .doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li,
+:root[data-theme="dark"] .doc-section[data-section="quick-start"] .tab {
+  --fill: #f27422;
+}
+
+:root[data-theme="dark"]
+  .doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li:nth-child(2),
+:root[data-theme="dark"]
+  .doc-section[data-section="quick-start"]
+  .tab:nth-child(2) {
+  --fill: #ebb328;
+}
+
+:root[data-theme="dark"]
+  .doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li:nth-child(3),
+:root[data-theme="dark"]
+  .doc-section[data-section="quick-start"]
+  .tab:nth-child(3) {
+  --fill: #4589f5;
 }
 
 .doc-section:is(
@@ -642,6 +737,45 @@ starlight-tabs > [role="tabpanel"] {
   li
   a:hover {
   background-color: color-mix(in srgb, var(--fill) 17%, var(--paper));
+}
+
+:root[data-theme="dark"]
+  .sl-markdown-content
+  .doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li
+  a {
+  background:
+    linear-gradient(var(--fill), var(--fill)) 0 / 5px 100% no-repeat,
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--fill) 11%, var(--panel)) 0%,
+      var(--panel) 48%
+    );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fill) 16%, var(--rule));
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+
+:root[data-theme="dark"]
+  .sl-markdown-content
+  .doc-section:is(
+    [data-section="supported-drivers"],
+    [data-section="driver-setup"]
+  )
+  li
+  a:hover {
+  background:
+    linear-gradient(var(--fill), var(--fill)) 0 / 5px 100% no-repeat,
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--fill) 18%, #161e30) 0%,
+      #161e30 55%
+    );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fill) 32%, var(--rule));
 }
 
 .sl-markdown-content
