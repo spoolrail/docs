@@ -214,21 +214,6 @@
   overflow: hidden;
 }
 
-.expressive-code .frame::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 auto;
-  height: 2px;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    var(--line, var(--red)) 0%,
-    color-mix(in srgb, var(--line, var(--red)) 35%, transparent) 32%,
-    transparent 68%
-  );
-}
-
 .expressive-code .frame pre {
   background: linear-gradient(180deg, #f9fbff 0%, #f4f7fc 100%);
 }
