@@ -25,7 +25,7 @@ const apps = [
     app: "analytics",
     name: "Analytics",
     subscription: "sales-metrics",
-    handler: "RecordOrderAnalyticsHandler",
+    handler: "RecordMetricsHandler",
   },
   {
     app: "warehouse",
@@ -47,10 +47,18 @@ const map = {
   rows: [254, 338, 422],
   /** Where a subscription is a stop of its own, on the way to its app. */
   subscription: 136,
-  head: 204,
-  box: { x: 236, width: 316, height: 68 },
-  tag: { width: 82, topicWidth: 40, height: 19, rx: 4, inset: 14 },
+  head: 210,
+  box: { x: 224, width: 328, height: 68 },
+  tab: { width: 84, height: 20, inner: 7 },
 };
+
+function cornerTab(right: number, top: number) {
+  const { width, height, inner } = map.tab;
+  const outer = map.w;
+  const left = right - width;
+  const bottom = top + height;
+  return `M${left} ${top}H${right - outer}A${outer} ${outer} 0 0 1 ${right} ${top + outer}V${bottom}H${left + inner}A${inner} ${inner} 0 0 1 ${left} ${bottom - inner}Z`;
+}
 
 /** The rest of the network passes by behind the map, on the same grid. */
 const backdrop: { points: Points; stops: [x: number, y: number][] }[] = [
@@ -118,7 +126,7 @@ const leftBackdrop: { points: Points; stops: [x: number, y: number][] }[] = [
   },
 ];
 
-const { w, gap, topic, rows, radius, subscription, box, sender, tag } = map;
+const { w, gap, topic, rows, radius, subscription, box, sender, tab } = map;
 const end = box.x + w * 3;
 const lines = apps.map((app, index) => {
   // The line nearest the turn leaves first, so none has to cross another.
@@ -208,55 +216,49 @@ const turns: Points[] = [
       <path class="trunk" d={`M0 ${sender.y}V${map.to}`}></path>
       <circle class="halo" cx="0" cy={sender.y} r={w * 1.05}></circle>
       <circle class="stop" cx="0" cy={sender.y} r={w * 1.05}></circle>
-      <text class="name" x={w * 2.4} y={sender.y - w * 0.6}>Checkout</text>
-      <g class="tag">
-        <rect
-          x={sender.x + sender.width - tag.inset - tag.width}
-          y={sender.y - w * 0.6 - 14.5}
-          width={tag.width}
-          height={tag.height}
-          rx={tag.rx}></rect>
+      <text class="name" x={w * 2.4} y={sender.y - w * 0.5}>Checkout</text>
+      <g class="tag-chip">
+        <path
+          d={cornerTab(sender.x + sender.width, sender.y - sender.height / 2)}
+        ></path>
         <text
-          x={sender.x + sender.width - tag.inset - tag.width / 2}
-          y={sender.y - w * 0.6 - 5}>microservice</text
+          x={sender.x + sender.width - tab.width / 2}
+          y={sender.y - sender.height / 2 + tab.height / 2}>microservice</text
         >
       </g>
-      <text x={w * 2.4} y={sender.y + w * 1.6}>
+      <text x={w * 2.4} y={sender.y + w * 1.5}>
         publishes{" "}
         <tspan class="code" dx="3">order.created</tspan>
       </text>
     </g>
-    <text class="head middle" x={subscription} y={map.head}>Subscriptions</text>
+    <text class="tag middle" x={subscription} y={map.head}>subscriptions</text>
     {
       lines.map(({ app, name, subscription: sub, handler, path, y }) => (
         <g class={app}>
           <rect class="app" {...box} y={y - box.height / 2} rx={w} />
           <path d={path} />
           <circle class="stop" cx={subscription} cy={y} r={w * 1.05} />
-          <text class="code middle" x={subscription} y={y - w * 2.1}>
+          <text class="code middle" x={subscription} y={y - w * 2}>
             {sub}
           </text>
           <circle class="stop" cx={end} cy={y} r={w * 1.05} />
-          <text class="name" x={end + w * 2.4} y={y - w * 0.6}>
+          <text class="name" x={end + w * 2.4} y={y - w * 0.5}>
             {name}
           </text>
-          <g class="tag">
-            <rect
-              x={box.x + box.width - tag.inset - tag.width}
-              y={y - w * 0.6 - 14.5}
-              width={tag.width}
-              height={tag.height}
-              rx={tag.rx}
-            />
+          <g class="tag-chip">
+            <path d={cornerTab(box.x + box.width, y - box.height / 2)} />
             <text
-              x={box.x + box.width - tag.inset - tag.width / 2}
-              y={y - w * 0.6 - 5}
+              x={box.x + box.width - tab.width / 2}
+              y={y - box.height / 2 + tab.height / 2}
             >
               microservice
             </text>
           </g>
-          <text class="code" x={end + w * 2.4} y={y + w * 1.6}>
-            {handler}
+          <text x={end + w * 2.4} y={y + w * 1.5}>
+            queues{" "}
+            <tspan class="code" dx="3">
+              {handler}
+            </tspan>
           </text>
         </g>
       ))
@@ -276,21 +278,12 @@ const turns: Points[] = [
     }
     <rect class="halo" {...pill}></rect>
     <rect class="topic" {...pill}></rect>
-    <text class="topic-name" x={pill.x + pill.width + w * 1.1} y={topic}>
+    <text class="tag" x={pill.x + pill.width + w * 1.2} y={topic - 7.5}
+      >topic</text
+    >
+    <text class="topic-name" x={pill.x + pill.width + w * 1.2} y={topic + 12.5}>
       <tspan class="code">orders</tspan>
     </text>
-    <g class="tag topic-tag">
-      <rect
-        x={pill.x + pill.width + w * 1.1 + 95}
-        y={topic - tag.height / 2 + 1}
-        width={tag.topicWidth}
-        height={tag.height}
-        rx={tag.rx}></rect>
-      <text
-        x={pill.x + pill.width + w * 1.1 + 95 + tag.topicWidth / 2}
-        y={topic + 1}>topic</text
-      >
-    </g>
   </svg>
   <div class="return" aria-hidden="true">
     {

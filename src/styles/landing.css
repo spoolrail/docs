@@ -206,7 +206,7 @@
 /* What something is called is in ink, and what kind of thing it is stays quiet. */
 .map text {
   fill: var(--quiet);
-  font-size: var(--small, 0.875rem);
+  font-size: var(--small, 0.8125rem);
   font-weight: 500;
   letter-spacing: -0.005em;
 }
@@ -218,41 +218,40 @@
 .map .code {
   fill: var(--ink);
   font-family: var(--font-mono);
-  letter-spacing: -0.01em;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
 }
 
 .map .name {
   fill: var(--ink);
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   letter-spacing: -0.025em;
 }
 
-.map .topic-name {
-  font-size: 1rem;
-  dominant-baseline: central;
-}
-
 .map .topic-name .code {
-  font-size: 1.625rem;
-  letter-spacing: -0.04em;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
 
-.map .tag rect {
-  fill: color-mix(in srgb, var(--line) 10%, transparent);
-}
-
-.map .tag text {
+.map .tag,
+.map .tag-chip text {
   fill: var(--quiet);
   font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.01em;
-  text-anchor: middle;
-  dominant-baseline: central;
+  letter-spacing: 0.015em;
 }
 
-.map .topic-tag rect {
-  fill: var(--panel);
+.map .tag-chip path {
+  fill: color-mix(in srgb, var(--line) 11%, transparent);
+  stroke: none;
+}
+
+.map .tag-chip text {
+  text-anchor: middle;
+  dominant-baseline: central;
 }
 
 /* From under the map back to the page's own line. */
