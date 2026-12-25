@@ -24,8 +24,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Spoolrail",
-      description:
-        "One API across RabbitMQ, AWS SNS/SQS, and Google Pub/Sub, with handlers running on Laravel queues.",
+      description: "RabbitMQ, AWS SNS/SQS, and Google Pub/Sub",
       head: [
         {
           tag: "meta",
