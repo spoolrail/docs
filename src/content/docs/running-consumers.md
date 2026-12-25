@@ -82,7 +82,7 @@ Spoolrail::discardInvalidMessagesWhen(
 );
 ```
 
-Only an explicit `true` discards the delivery. Returning `false` or nothing, or throwing, leaves it retryable. The callback only handles envelope validation failures. Queue handoff and handler errors follow their normal recovery paths. [Restart consumers](#deploying-consumers) after changing the callback.
+You may register multiple callbacks. Only an explicit `true` from any of them discards the delivery. Returning `false` or nothing, or throwing, leaves it retryable. The callback only handles envelope validation failures. Queue handoff and handler errors follow their normal recovery paths.
 
 ## Subscription Recovery
 
