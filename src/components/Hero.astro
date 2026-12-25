@@ -22,10 +22,10 @@ const apps = [
     handler: "IssueInvoiceHandler",
   },
   {
-    app: "risk",
-    name: "Risk",
-    subscription: "fraud-checks",
-    handler: "ScreenOrderRiskHandler",
+    app: "analytics",
+    name: "Analytics",
+    subscription: "sales-metrics",
+    handler: "RecordOrderAnalyticsHandler",
   },
   {
     app: "warehouse",
@@ -49,6 +49,7 @@ const map = {
   subscription: 136,
   head: 204,
   box: { x: 236, width: 316, height: 68 },
+  tag: { width: 82, topicWidth: 40, height: 19, rx: 4, inset: 14 },
 };
 
 /** The rest of the network passes by behind the map, on the same grid. */
@@ -117,7 +118,7 @@ const leftBackdrop: { points: Points; stops: [x: number, y: number][] }[] = [
   },
 ];
 
-const { w, gap, topic, rows, radius, subscription, box, sender } = map;
+const { w, gap, topic, rows, radius, subscription, box, sender, tag } = map;
 const end = box.x + w * 3;
 const lines = apps.map((app, index) => {
   // The line nearest the turn leaves first, so none has to cross another.
@@ -208,13 +209,24 @@ const turns: Points[] = [
       <circle class="halo" cx="0" cy={sender.y} r={w * 1.05}></circle>
       <circle class="stop" cx="0" cy={sender.y} r={w * 1.05}></circle>
       <text class="name" x={w * 2.4} y={sender.y - w * 0.6}>Checkout</text>
+      <g class="tag">
+        <rect
+          x={sender.x + sender.width - tag.inset - tag.width}
+          y={sender.y - w * 0.6 - 14.5}
+          width={tag.width}
+          height={tag.height}
+          rx={tag.rx}></rect>
+        <text
+          x={sender.x + sender.width - tag.inset - tag.width / 2}
+          y={sender.y - w * 0.6 - 5}>microservice</text
+        >
+      </g>
       <text x={w * 2.4} y={sender.y + w * 1.6}>
         publishes{" "}
         <tspan class="code" dx="3">order.created</tspan>
       </text>
     </g>
     <text class="head middle" x={subscription} y={map.head}>Subscriptions</text>
-    <text class="head" x={box.x} y={map.head}>Laravel apps</text>
     {
       lines.map(({ app, name, subscription: sub, handler, path, y }) => (
         <g class={app}>
@@ -228,6 +240,21 @@ const turns: Points[] = [
           <text class="name" x={end + w * 2.4} y={y - w * 0.6}>
             {name}
           </text>
+          <g class="tag">
+            <rect
+              x={box.x + box.width - tag.inset - tag.width}
+              y={y - w * 0.6 - 14.5}
+              width={tag.width}
+              height={tag.height}
+              rx={tag.rx}
+            />
+            <text
+              x={box.x + box.width - tag.inset - tag.width / 2}
+              y={y - w * 0.6 - 5}
+            >
+              microservice
+            </text>
+          </g>
           <text class="code" x={end + w * 2.4} y={y + w * 1.6}>
             {handler}
           </text>
@@ -250,9 +277,20 @@ const turns: Points[] = [
     <rect class="halo" {...pill}></rect>
     <rect class="topic" {...pill}></rect>
     <text class="topic-name" x={pill.x + pill.width + w * 1.1} y={topic}>
-      Topic{" "}
-      <tspan class="code" dx="3">orders</tspan>
+      <tspan class="code">orders</tspan>
     </text>
+    <g class="tag topic-tag">
+      <rect
+        x={pill.x + pill.width + w * 1.1 + 95}
+        y={topic - tag.height / 2 + 1}
+        width={tag.topicWidth}
+        height={tag.height}
+        rx={tag.rx}></rect>
+      <text
+        x={pill.x + pill.width + w * 1.1 + 95 + tag.topicWidth / 2}
+        y={topic + 1}>topic</text
+      >
+    </g>
   </svg>
   <div class="return" aria-hidden="true">
     {

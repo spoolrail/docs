@@ -182,7 +182,7 @@
   --line: var(--yellow);
 }
 
-.risk {
+.analytics {
   --line: var(--blue);
 }
 
@@ -236,6 +236,23 @@
 .map .topic-name .code {
   font-size: 1.625rem;
   letter-spacing: -0.04em;
+}
+
+.map .tag rect {
+  fill: color-mix(in srgb, var(--line) 10%, transparent);
+}
+
+.map .tag text {
+  fill: var(--quiet);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.map .topic-tag rect {
+  fill: var(--panel);
 }
 
 /* From under the map back to the page's own line. */
