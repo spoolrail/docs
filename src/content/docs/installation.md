@@ -50,6 +50,15 @@ The prefix does not separate environments, because topics are shared by every ap
 
 Changing the prefix creates new subscriptions, leaving old ones active until you [remove the retired prefix](/subscriptions/#removing-resources).
 
+## Choosing a Driver
+
+Choose based on how each broker fits your infrastructure and workload:
+
+- **Network proximity:** Keeping the broker close to your applications affects performance more than which driver you pick. On AWS or Google Cloud, SNS/SQS and Pub/Sub run in the same region. Elsewhere, RabbitMQ can be hosted on the same provider or private network, while SNS/SQS and Pub/Sub depend on distance to the nearest region.
+- **Operations and billing:** RabbitMQ requires operating a broker or paying a host for fixed capacity even when idle. SNS/SQS and Pub/Sub are fully managed and usage-billed, per request on SNS/SQS and by data volume on Pub/Sub.
+- **Throughput and ordering:** RabbitMQ throughput is limited only by your broker's hardware, while SNS/SQS and Pub/Sub cap a single ordered stream and rely on [ordering keys](/publishing-messages/#ordering-keys) to scale. Due to limitations in Google's PHP client, Pub/Sub reaches lower peak throughput than RabbitMQ or SNS/SQS while remaining well suited to most workloads.
+- **Backlog control:** If a RabbitMQ backlog grows unchecked, a stalled consumer can fill the broker and block all publishing. SNS/SQS and Pub/Sub isolate each subscription and expire unread messages automatically.
+
 ## Driver Setup
 
 Select the default broker connection from `config/spoolrail.php`:
