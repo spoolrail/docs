@@ -531,7 +531,7 @@
 .step {
   --ring: 2rem;
 
-  top: calc(var(--sl-text-h3) * 0.575);
+  top: calc(var(--sl-text-h3) * 0.625);
   left: calc(var(--w) / 2 - var(--gut));
   display: grid;
   place-items: center;
@@ -646,7 +646,7 @@
 
   [data-has-hero] .top-links {
     display: flex;
-    margin-inline: 0.75rem 0;
+    margin-inline: 1.25rem 0;
     font-size: 0.9375rem;
   }
 

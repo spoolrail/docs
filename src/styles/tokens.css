@@ -127,7 +127,9 @@ pre {
 }
 
 /* The tight tracking needs its word spaces back. */
-.page :is(h1, h2, h3, h4, strong, dt) {
+.page :is(h1, h2, h3, h4, dt),
+.turn strong,
+[data-has-hero] li > strong:first-child {
   word-spacing: 0.05em;
 }
 

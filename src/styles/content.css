@@ -139,6 +139,18 @@
   text-wrap: balance;
 }
 
+.sl-markdown-content :is(h3, h4) {
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+:root:not([data-has-hero])
+  .sl-markdown-content
+  > .doc-section:first-child
+  > .level-h2 {
+  margin-top: 1.25rem;
+}
+
 :root:not([data-has-hero]) * + .doc-section > .level-h2 {
   margin-top: 3.5rem;
 }
@@ -177,7 +189,7 @@
 }
 
 .sl-markdown-content :not(pre) > code {
-  padding: 0.12em 0.4em 0.14em;
+  padding: 0.08em 0.3em 0.1em;
   border: 1px solid var(--rule);
   border-radius: 3px;
   background: var(--panel);
@@ -370,7 +382,7 @@
   padding: 0.7rem 1.25rem 0.7rem 0;
   border: 0;
   border-bottom: 1px solid var(--rule);
-  line-height: 1.5;
+  line-height: 1.6;
   vertical-align: baseline;
 }
 
