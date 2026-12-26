@@ -108,6 +108,8 @@ You can skip `spoolrail:terminate` in containerized environments such as Laravel
 
 During shutdown, each child finishes active batches and releases later receives. The parent waits up to ten seconds before stopping unresponsive children, leaving any remaining messages safely in the broker.
 
+Restart Laravel queue workers (`php artisan queue:restart` or `php artisan horizon:terminate`) before `php artisan spoolrail:terminate` so workers are on the new release before consumers queue jobs for added or renamed subscriptions. In containerized environments, finish rolling out queue workers before consumers when a release adds or renames subscriptions.
+
 ### Installing Supervisor
 
 Supervisor monitors the long-lived root command and starts it again whenever it exits. On Ubuntu, install it with:
