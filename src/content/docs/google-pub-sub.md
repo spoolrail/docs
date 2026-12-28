@@ -71,7 +71,7 @@ SPOOLRAIL_GOOGLE_CREDENTIALS='{"type":"service_account",...}'
 
 ### Receive Batch Size
 
-`receive_batch_size` controls how many messages Spoolrail fetches from Pub/Sub at once. Larger batches can increase throughput on busy subscriptions, but consumers take longer to [stop during deployments](/running-consumers/#deploying-consumers) because they first add the fetched messages to Laravel queue.
+`receive_batch_size` controls how many messages Spoolrail fetches from Pub/Sub at once. Larger batches can increase throughput on busy subscriptions, but consumers take longer to [stop during deployments](/running-consumers/#restarting-consumers) because they first add the fetched messages to Laravel queue.
 
 ## Application Default Credentials
 

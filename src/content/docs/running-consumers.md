@@ -4,7 +4,7 @@ title: Running Consumers
 
 ## Starting Consumers
 
-Run every active subscription on the default Spoolrail connection with one command:
+Start your Laravel queue workers so handlers can run, then start consuming from the default Spoolrail connection:
 
 ```bash
 php artisan spoolrail
@@ -16,13 +16,11 @@ Select another configured Spoolrail connection with `--connection`:
 php artisan spoolrail --connection=events
 ```
 
-Use a separate root command for each connection that the application consumes. To run one declared subscription through the same production runtime, pass its name:
+To run a single subscription, pass its name as an argument:
 
 ```bash
 php artisan spoolrail warehouse-orders
 ```
-
-Spoolrail hands each delivery to the subscription's configured Laravel queue, where the message handler runs.
 
 ## Consumer Processes
 
@@ -31,13 +29,10 @@ When `spoolrail` starts, it divides the selected connection's subscriptions even
 ```php
 'consumer' => [
     'processes' => env('SPOOLRAIL_CONSUMER_PROCESSES', 1),
-    'idle_wait_milliseconds' => 100,
 ],
 ```
 
-A single child can wait for broker activity across many subscriptions at the same time. When several subscriptions have messages ready, it hands one message at a time to Laravel queue and rotates between them, giving each ready subscription a turn. Each additional child is another full Laravel process. Increase `consumer.processes` when several busy subscriptions compete for one child.
-
-`idle_wait_milliseconds` controls how long an idle consumer may wait before checking again. Broker activity may wake it sooner. It is not a broker-request timeout and normally should remain `100`.
+A single child can wait for broker activity across many subscriptions at the same time. When several subscriptions have messages ready, it hands one message at a time to Laravel queue and rotates between them, giving each ready subscription a turn. Increase `consumer.processes` when several busy subscriptions compete for one child.
 
 ## Delivery Guarantees
 
@@ -45,9 +40,9 @@ By default, Spoolrail delivers every published message <strong class="text-highl
 
 AWS SNS/SQS and Google Pub/Sub let you trade ordering for higher throughput. See [AWS standard mode](/aws-sns-sqs/#standard-mode) and [Pub/Sub message ordering](/google-pub-sub/#message-ordering) for those settings.
 
-Spoolrail acknowledges a message after the selected Laravel queue accepts it. If the queue handoff fails while the transport remains usable, Spoolrail promptly releases the delivery for redelivery. If settlement is uncertain or the process stops first, broker recovery makes the delivery available again.
+A message stays on the broker until Laravel queue accepts it. If that fails or the consumer stops first, the broker delivers the message again.
 
-Spoolrail remembers each successful queue handoff for 10 minutes by default (`spoolrail.handoff_idempotency.expiry`). If the same message arrives again on that subscription during that window, Spoolrail acknowledges it without adding another Laravel job.
+Spoolrail remembers each successful queue handoff for the duration of the `spoolrail.handoff_idempotency.expiry` window. If the same message arrives again on that subscription during that window, Spoolrail acknowledges it without adding a duplicate Laravel job. The default value works well for most applications.
 
 Handoff idempotency uses locks from the Laravel cache store configured by `spoolrail.handoff_idempotency.cache_store`. Use a `database` or `redis` store in production because they provide atomic lock release and automatically clean up expired locks.
 
@@ -65,9 +60,9 @@ Separately, and independent of Spoolrail, Laravel queue may re-run a handler whe
 
 ## Invalid Messages
 
-Spoolrail validates the envelope before handing a message to Laravel queue. It discards deliveries that cannot represent a message, such as broken JSON or a plain JSON string, and logs an error.
+Spoolrail discards messages it cannot read, such as broken JSON, and logs an error.
 
-Envelopes with missing or invalid fields remain in the broker for retry by default, holding up later messages in the same subscription. For example, a producer might send messages with `published_at` as an integer Unix timestamp instead of a timestamp string. Fixing the producer prevents new invalid messages, but those already in the broker still contain invalid timestamps and keep failing validation on retry.
+Messages with missing or invalid fields may still carry important data, so Spoolrail never discards them without your consent. They stay on the broker and are retried, holding up later messages in the same subscription. This can happen when a [publisher that does not use Spoolrail](/interoperability/) builds the message incorrectly, such as sending `published_at` as a Unix timestamp instead of a string. Fixing the publisher does not repair messages already on the broker, so they keep failing.
 
 If you decide to discard those messages, register a callback in a service provider's `boot` method:
 
@@ -86,29 +81,37 @@ You may register multiple callbacks. Only an explicit `true` from any of them di
 
 ## Subscription Recovery
 
-If one subscription stops, the others continue. Spoolrail restarts the affected subscription after 1, 5, 15, 30, then 60 seconds, and uses 60-second delays for further restarts. After the subscription has remained active for 60 seconds, the delay sequence resets and Spoolrail writes a recovery message at `notice` level, even if no messages arrived during that time.
+If one subscription stops, the others continue. Spoolrail restarts it automatically, waiting longer after each failure, up to 60 seconds.
 
-Spoolrail reports subscription failures through Laravel's exception handler, including the original cause. By default, it reports repeated failures with the same cause at most once a minute. Change the top-level `exception_cooldown` setting in `config/spoolrail.php` when another interval is needed, or set it to `0` to disable throttling.
+Spoolrail reports subscription failures through Laravel's exception handler, including the original cause. By default, it reports repeated failures with the same cause at most once a minute. Change the top-level `exception_cooldown` setting in `config/spoolrail.php` when another interval is needed, or set it to `0` to disable exception throttling.
 
-## Deploying Consumers
+## Deployment
 
-Spoolrail consumers are long-lived and must restart after application code, declarations, or configuration change. When running consumers under a process monitor such as Supervisor, run this command after activating a new release:
+Deploy each release in this order:
+
+1. Run database migrations.
+2. [Synchronize topology](/subscriptions/#synchronizing-topology) with `php artisan spoolrail:ensure-topology`.
+3. **Make the new release live.**
+4. Restart Laravel queue workers with `php artisan queue:restart` or `php artisan horizon:terminate`.
+5. [Restart consumers](#restarting-consumers) with `php artisan spoolrail:terminate`.
+
+Queue workers restart first so they are ready for jobs from new or renamed subscriptions.
+
+In containerized environments such as Laravel Cloud or Kubernetes, run the first two steps before the rollout and skip the restart commands. Roll out queue workers before consumers.
+
+### Restarting Consumers
+
+Consumers are long-lived and keep running the old code until they restart. When running them under a process monitor such as Supervisor, restart them with:
 
 ```bash
 php artisan spoolrail:terminate
 ```
 
-The command signals every Spoolrail consumer on that host to stop and returns immediately. The configured process monitor then starts them from the active release.
+The command signals every Spoolrail consumer on that host to stop and returns immediately. The process monitor then starts them from the live release.
 
 `spoolrail:terminate` works by writing a file to `storage/framework`, so the user running your deployment script must be able to write to that directory. If it cannot, restart the consumer directly through Supervisor.
 
-:::note
-You can skip `spoolrail:terminate` in containerized environments such as Laravel Cloud or Kubernetes, where deployments replace containers and stop running consumers with `SIGTERM`.
-:::
-
 During shutdown, each child finishes active batches and releases later receives. The parent waits up to ten seconds before stopping unresponsive children, leaving any remaining messages safely in the broker.
-
-Restart Laravel queue workers (`php artisan queue:restart` or `php artisan horizon:terminate`) before `php artisan spoolrail:terminate` so workers are on the new release before consumers queue jobs for added or renamed subscriptions. In containerized environments, finish rolling out queue workers before consumers when a release adds or renames subscriptions.
 
 ### Installing Supervisor
 
@@ -137,7 +140,7 @@ stopwaitsecs=30
 killasgroup=true
 ```
 
-The Artisan path must point to the active release.
+The Artisan path must point to the live release.
 
 ### Starting Supervisor
 
@@ -151,4 +154,4 @@ sudo supervisorctl update
 sudo supervisorctl start spoolrail
 ```
 
-These are initial provisioning commands. Ordinary deployments use only `php artisan spoolrail:terminate` after the active release changes.
+You only need these commands for the initial setup. After that, follow the [deployment order](#deployment) for each release.

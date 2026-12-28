@@ -4,7 +4,7 @@ title: Handlers
 
 ## Writing a Handler
 
-Handlers are concrete classes implementing `MessageHandler`. Laravel resolves them through the service container when a queue worker runs them:
+To process messages, create a class that implements `MessageHandler`. You can inject any dependencies it needs through the constructor:
 
 ```php
 <?php
@@ -52,13 +52,14 @@ $message->transport?->redelivered;
 $message->transport?->orderingKey;
 ```
 
-The first five properties are always populated on received messages. `headers` may also include entries added by the broker and non-string values.
+`headers` contains the headers set by the publisher and any added by the broker.
 
-The last four properties come from the broker when present (otherwise `null`) and are separate from `$message->id` and `$message->publishedAt` in the message body:
+The last four properties describe the delivery as the broker sees it. A property is `null` when the broker does not provide it:
 
-- **RabbitMQ:** `transportMessageId` (AMQP `message_id`), `transportPublishedAt` (`timestamp`), `redelivered` (redelivered flag), and `orderingKey` (`null`).
-- **AWS:** `transportMessageId` (SQS `MessageId`), `transportPublishedAt` (`SentTimestamp`), `redelivered` (`ApproximateReceiveCount > 1`), and `orderingKey` (`MessageGroupId`).
-- **Google Pub/Sub:** `transportMessageId` (Pub/Sub `messageId`), `transportPublishedAt` (`publishTime`), `redelivered` (`null`), and `orderingKey` (`orderingKey`).
+- **`transportMessageId`:** The broker's ID for the message. AWS SNS/SQS and Google Pub/Sub assign their own, so it differs from `$message->id`.
+- **`transportPublishedAt`:** When the message was sent, according to the broker.
+- **`redelivered`:** Whether the broker has delivered the message before. Google Pub/Sub does not report this by default, so expect `null` there.
+- **`orderingKey`:** The message's [ordering key](/publishing-messages/#ordering-keys). Defaults to `spoolrail` when ordering is enabled and the publisher did not set a key. Always `null` on RabbitMQ.
 
 ## Configuring queue attempts, timeouts, middleware, and tags
 
@@ -67,6 +68,8 @@ Declare Laravel queue behavior on the handler:
 ```php
 use DateTimeInterface;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Spoolrail\Spoolrail\Contracts\MessageHandler;
+use Spoolrail\Spoolrail\Message;
 
 class ReserveInventoryHandler implements MessageHandler
 {
@@ -106,11 +109,19 @@ class ReserveInventoryHandler implements MessageHandler
 }
 ```
 
-Spoolrail supports `tries`, `backoff`, `maxExceptions`, `timeout`, and `failOnTimeout` properties; `tries()`, `backoff()`, and `retryUntil()` methods; `middleware(Message $message)` and `tags(Message $message)` methods; and the Laravel 13 `#[Tries]`, `#[Backoff]`, `#[MaxExceptions]`, `#[Timeout]`, `#[FailOnTimeout]`, and `#[RetryFor]` attributes.
+Handlers support the following options:
 
-Prefer methods when attempts or backoff are dynamic. Spoolrail captures queue policy when it hands the message to Laravel queue, before the handler constructor runs. Changes apply only to messages handed off afterward; existing queued jobs keep their captured policy. Middleware is constructed for each worker attempt using the current handler code, so changes apply to pending jobs too.
+- **Properties:** `$tries`, `$backoff`, `$maxExceptions`, `$timeout`, `$failOnTimeout`
+- **Methods:** `tries()`, `backoff()`, `retryUntil()`, `middleware(Message $message)`, `tags(Message $message)`
+- **Attributes (Laravel 13+):** `#[Tries]`, `#[Backoff]`, `#[MaxExceptions]`, `#[Timeout]`, `#[FailOnTimeout]`, `#[RetryFor]`
 
-Queued jobs display the handler class name and include `spoolrail:subscription:{subscription}`, `spoolrail:topic:{topic}`, and `spoolrail:type:{type}` Horizon tags alongside any tags returned by `tags(Message $message)`. Horizon reads tags at queue handoff without running the handler constructor, so changes apply only to messages handed off afterward.
+:::note
+Do not use constructor-injected dependencies in the methods listed above. Spoolrail calls these methods before Laravel creates the handler, so its dependencies are not set yet.
+:::
+
+When you change attempts, backoff, or timeouts, only new jobs use the new values. Jobs already in Laravel queue keep the old ones. Middleware changes apply to both.
+
+Queued jobs display the handler class name and include `spoolrail:subscription:{subscription}`, `spoolrail:topic:{topic}`, and `spoolrail:type:{type}` Horizon tags alongside any tags returned by `tags(Message $message)`.
 
 ## Handling Terminal Failures
 
@@ -126,7 +137,9 @@ public function failed(Message $message, ?Throwable $exception): void
 }
 ```
 
-> Spoolrail creates a new handler instance before it calls `failed`. Changes that `handle` made to class properties are unavailable.
+:::note
+The `failed` method runs on a new handler instance. Anything `handle` saved to `$this` is gone by then.
+:::
 
 You can also register a `Queue::failing` callback in service provider for application-wide failure reporting:
 

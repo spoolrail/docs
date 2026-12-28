@@ -17,8 +17,6 @@ Spoolrail::subscribe(
 );
 ```
 
-Spoolrail loads this file when the application boots.
-
 Each subscription receives its own copy of every message published to its topic:
 
 ```php
@@ -26,13 +24,17 @@ Spoolrail::subscribe('orders', 'warehouse-orders', ReserveInventoryHandler::clas
 Spoolrail::subscribe('orders', 'analytics-orders', RecordOrderAnalyticsHandler::class);
 ```
 
-Subscription names follow the same character rules as [topic names](/publishing-messages/#topic-names), contain at most 50 characters, and must be unique across the application, including subscriptions on different connections.
+A new subscription receives only messages published after it is [created on the broker](#synchronizing-topology).
 
-> The 50-character limit leaves enough room for the ownership prefix and `.fifo` suffix within AWS SQS's 80-character queue name limit.
+Subscription names follow the same character rules as [topic names](/publishing-messages/#topic-names), contain at most 50 characters, and must be unique within a single Laravel application, even across different connections. Other applications can use the same names.
+
+:::note
+The 50-character limit leaves room for the [ownership prefix](/installation/#ownership-prefix) and `.fifo` suffix in SQS queue names.
+:::
 
 ## Choosing the transport and queue
 
-A subscription can select its Spoolrail connection, Laravel queue connection, and Laravel queue independently:
+A subscription can use a custom Spoolrail connection, Laravel queue connection, or Laravel queue:
 
 ```php
 Spoolrail::subscribe('orders', 'priority-orders', ProcessPriorityOrderHandler::class)
@@ -41,43 +43,45 @@ Spoolrail::subscribe('orders', 'priority-orders', ProcessPriorityOrderHandler::c
     ->onQueue('broker-priority');
 ```
 
-Omitted values use the corresponding application defaults.
-
 ### Using the sync queue connection
 
-With Laravel's `sync` queue connection, Spoolrail runs the handler before telling the broker that the delivery is complete. If the handler throws or consumption is interrupted first, Spoolrail does not acknowledge the delivery, so the broker may deliver the same message again.
+With Laravel's `sync` queue connection, the handler runs directly in the consumer process, and the message stays on the broker until the handler finishes. If the handler fails or the consumer stops, the broker delivers the message again.
 
-Always use an asynchronous queue connection in production. Spoolrail can acknowledge the broker delivery as soon as Laravel queue accepts the message, while Laravel queue takes responsibility for running the handler and managing retries, timeouts, concurrency, and terminal failures.
+**Always use an asynchronous queue connection in production.** Messages then leave the broker as soon as Laravel queue accepts them, and Laravel queue takes care of running and retrying handlers.
 
 ## Synchronizing Topology
 
-Subscription declarations are the source for managed broker topology. Publishing and consuming do not create broker resources.
-
-Run the synchronization command during deployment, alongside database migrations and before the new release goes live:
+Run the synchronization command during deployment to create your declared topics and subscriptions on the broker, after database migrations and before the new release goes live:
 
 ```bash
 php artisan spoolrail:ensure-topology
 ```
 
-Spoolrail inspects every referenced managed connection before applying any changes, so an inspection failure changes nothing. A successful synchronization creates missing resources and updates settings that can change in place. It does not convert, replace, or delete existing resources.
+See [Deployment](/running-consumers/#deployment) for the full order, including queue worker and consumer restarts.
 
-Resource creation is not transactional. Spoolrail retries short-lived service and rate-limit failures. After a partially applied attempt, both recovery and a later `spoolrail:ensure-topology` run read current broker state and apply only what remains.
+The command creates missing topics and subscriptions and updates existing ones when the broker allows it. It never deletes or recreates them. If a change would require that, or a connection cannot be checked, the command fails before making any changes.
 
-A publisher-only application cannot establish a new topic by publishing. Synchronize at least one receiving application before enabling publication to that topic.
+Resource creation is not transactional. Spoolrail retries short-lived service and rate-limit failures. After a partially applied attempt, both recovery and a later `spoolrail:ensure-topology` read current broker state and apply only what remains.
+
+A publisher-only application cannot establish a new topic by publishing. Synchronize at least one receiving application before you start publishing to that topic.
 
 The [RabbitMQ](/rabbitmq/#managed-topology), [AWS SNS/SQS](/aws-sns-sqs/#managed-topology), and [Google Pub/Sub](/google-pub-sub/#managed-topology) guides describe how subscription declarations map to native resources and which management credentials they require.
 
 ## Removing Resources
 
-Removing a subscription declaration leaves its broker subscription in place. It may continue collecting messages from the topic. After draining or deciding to discard those messages, delete the application-owned subscriptions that no longer have declarations:
+When you remove a subscription from `routes/subscriptions.php`, it still exists on the broker and keeps collecting messages from the topic. After draining or deciding to discard those messages, delete the application-owned subscriptions that no longer have declarations:
 
 ```bash
 php artisan spoolrail:prune-subscriptions
 ```
 
-The command targets the default Spoolrail connection unless you pass a configured name such as `--connection=events`. It permanently deletes the matching subscriptions and removes their routing from topics. Any messages still waiting for delivery through them are discarded.
+:::caution
+Do not add this command to your deployment script. It deletes removed subscriptions without checking whether they still have messages waiting.
+:::
 
-Before deleting anything, the command lists the resources it found and asks for confirmation. Use `--force` to skip the prompt in deliberate non-interactive runs; the command still prints the deletion plan.
+Before deleting anything, the command lists the subscriptions it will delete and asks for confirmation. Use `--force` to skip the prompt in deliberate non-interactive runs.
+
+The command targets the default Spoolrail connection unless you pass a configured name such as `--connection=events`.
 
 After changing the application's ownership prefix, delete all subscriptions associated with the former prefix:
 
@@ -85,9 +89,7 @@ After changing the application's ownership prefix, delete all subscriptions asso
 php artisan spoolrail:prune-subscriptions --retired-prefix=warehouse-legacy
 ```
 
-You cannot pass the current ownership prefix to `--retired-prefix`.
-
-Delete an unused topic:
+Pruning never deletes topics, because other applications may still use them. When a topic is no longer needed, delete it separately:
 
 ```bash
 php artisan spoolrail:delete-topic orders
@@ -97,17 +99,17 @@ Pass `--connection` when the topic is not on the default connection. Spoolrail r
 
 ## Moving a Subscription
 
-A subscription remains on the Spoolrail connection and topic where it was created. To move it without losing messages, replace it in stages:
+Changing a subscription's topic or connection in code does not move the existing subscription on the broker. To move it without losing messages, replace it in stages:
 
-1. Add a replacement subscription with a new name and the desired topic and Spoolrail connection. Keep the original subscription declared.
-2. Update publishers to use the replacement's topic and Spoolrail connection.
-3. Keep the original subscription running until it has no buffered messages.
-4. Remove the original declaration. If Laravel queue may still contain jobs for its name, add the mapping described in [Renaming a Subscription](#renaming-a-subscription) to the replacement at the same time.
-5. [Remove the original subscription resource](#removing-resources) from its original connection.
+1. Declare a new subscription with a different name on the topic and connection you want. Keep the original declaration, then [deploy](/running-consumers/#deployment). If the connection is new to your application, [start a consumer](/running-consumers/#starting-consumers) for it.
+2. Switch publishers to the new topic and connection.
+3. Wait until the original subscription has no messages left on the broker.
+4. Remove the original declaration and deploy again. If Laravel queue may still hold jobs for it, [map its name](#renaming-a-subscription) to the new subscription in the same release.
+5. [Delete the original subscription](#removing-resources) from its connection.
 
 ## Renaming a Subscription
 
-Laravel jobs already waiting for a subscription use its registered name when they run. Preserve those jobs by mapping the former name to the replacement:
+Renaming a subscription in code creates a new one on the broker and leaves the old one in place. Jobs already in Laravel queue still use the old name, so map it to the new subscription:
 
 ```php
 Spoolrail::subscribe(
@@ -117,8 +119,6 @@ Spoolrail::subscribe(
 )->drainMessagesQueuedFor('warehouse-orders');
 ```
 
-The former name becomes reserved and cannot also be an active subscription.
+The mapping covers only jobs already in Laravel queue. It does not move messages still waiting on the broker. Let the old consumer process them before you [delete the old subscription](#removing-resources), unless you no longer need them.
 
-This mapping applies only to work already handed to Laravel queue. It does not move messages still buffered in the old subscription. Drain that subscription with the old consumer, or decide to discard it, before running the subscription cleanup command.
-
-Keep the mapping until every queued, delayed, retryable, in-flight, or failed Laravel job using the former name has completed or been discarded.
+Keep the mapping until no jobs with the old name remain, including delayed and failed ones. Until then, you cannot declare another subscription with that name.

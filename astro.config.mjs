@@ -24,7 +24,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Spoolrail",
-      description: "RabbitMQ, AWS SNS/SQS, and Google Pub/Sub",
+      description: "RabbitMQ, AWS SNS/SQS, Google Pub/Sub",
       head: [
         {
           tag: "meta",
