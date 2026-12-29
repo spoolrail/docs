@@ -102,9 +102,9 @@ Pass `--connection` when the topic is not on the default connection. Spoolrail r
 Changing a subscription's topic or connection in code does not move the existing subscription on the broker. To move it without losing messages, replace it in stages:
 
 1. Declare a new subscription with a different name on the topic and connection you want. Keep the original declaration, then [deploy](/running-consumers/#deployment). If the connection is new to your application, [start a consumer](/running-consumers/#starting-consumers) for it.
-2. Switch publishers to the new topic and connection.
+2. Switch publishers to the new topic and connection. First complete step 1 for every other subscription on the original topic, including those in other applications.
 3. Wait until the original subscription has no messages left on the broker.
-4. Remove the original declaration and deploy again. If Laravel queue may still hold jobs for it, [map its name](#renaming-a-subscription) to the new subscription in the same release.
+4. Remove the original declaration and deploy again. If Laravel queue may still hold jobs for it, [map its name](#renaming-a-subscription) to the new subscription in the same release. Stop the original connection's consumer if it has no subscriptions left.
 5. [Delete the original subscription](#removing-resources) from its connection.
 
 ## Renaming a Subscription

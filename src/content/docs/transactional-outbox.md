@@ -2,11 +2,9 @@
 title: Transactional Outbox
 ---
 
-Spoolrail publishes directly to the selected broker connection by default. Enable the transactional outbox when a database change and its publication must commit or roll back together. The policy applies to every Spoolrail publication in the application. Existing publishing code keeps using `Spoolrail::publish(...)`.
+By default, Spoolrail publishes messages directly to the broker. If your database transaction then rolls back, the message has already been sent. The transactional outbox prevents this by saving messages to your database in the same transaction and publishing them after it commits.
 
-:::note
-The outbox is an optional transaction-coordination feature. If transient broker failures are your only concern, start with [publication retries](/publishing-messages/#retries-and-failures) rather than enabling the transactional outbox.
-:::
+Once enabled, it applies to every message your application publishes, with no changes to your publishing code. If you only need to handle temporary broker failures, consider [publication retries](/publishing-messages/#retries-and-failures) first instead of the outbox.
 
 ## Enabling the Outbox
 
@@ -16,9 +14,15 @@ Publish the package files with the outbox migration:
 php artisan spoolrail:install --migrations
 ```
 
-If you already ran the install command without this option, it leaves the existing config and routes files unchanged and publishes the migration. Later runs leave all three files unchanged. Add `--force` to replace them with the package versions; the migration keeps its existing filename.
+Existing files stay unchanged.
 
-Run the published migration, then enable the policy:
+To keep the outbox on a database connection other than your default, set its Laravel connection name before running the migration:
+
+```dotenv
+SPOOLRAIL_OUTBOX_DATABASE_CONNECTION=orders
+```
+
+Run the migration, then enable the outbox:
 
 ```bash
 php artisan migrate
@@ -27,8 +31,6 @@ php artisan migrate
 ```dotenv
 SPOOLRAIL_OUTBOX=true
 ```
-
-Direct-only applications do not need the outbox migration.
 
 ## Publishing Atomically
 
@@ -52,7 +54,7 @@ DB::transaction(function () use ($order): void {
 });
 ```
 
-The transaction commits or rolls back the outbox record with the application changes. The later publication retains its headers and ordering key. If the outbox uses a different database connection, set `SPOOLRAIL_OUTBOX_DATABASE_CONNECTION` to its Laravel connection name and start the transaction on that connection.
+The message is saved or rolled back together with your changes. If the outbox uses a different database connection, start the transaction on that connection.
 
 ## Scheduling Publication
 
@@ -68,8 +70,6 @@ The dispatcher publishes serially in a single process by default. Increase the o
 SPOOLRAIL_OUTBOX_CONCURRENCY=4
 ```
 
-With concurrency `4`, Spoolrail starts up to four workers and distributes all topics with pending publications across them. A worker may handle several topics during the invocation, one publication at a time. The workers publish in parallel. If only one topic has pending publications, Spoolrail starts one worker.
-
 Schedule the command often enough to meet the application's latency requirement. A low-latency definition in `routes/console.php` can run every second:
 
 ```php
@@ -80,28 +80,20 @@ Schedule::command('spoolrail:publish')
     ->runInBackground();
 ```
 
-**Do not add `withoutOverlapping()`.** Spoolrail coordinates concurrent runs through the outbox database across multiple servers and manual invocations. Adding `withoutOverlapping()` can lock out publishing if a container stops mid-run, while Spoolrail's own lock recovers automatically after about two minutes.
+:::caution
+Do not add `withoutOverlapping()`. Spoolrail already prevents overlapping runs, even across servers. If a container stops mid-run, `withoutOverlapping()` can block publishing long after Spoolrail's own lock has expired.
+:::
 
 :::note
 When using sub-minute scheduled tasks, run `php artisan schedule:interrupt` after each deployment so the scheduler loads the new code on its next invocation. You can skip this on platforms like Laravel Cloud or Docker that start fresh containers for each deploy.
 :::
 
-Each invocation works through the rows visible when it starts and then exits. Rows committed during the run wait for the next invocation.
-
 ## Failure and Recovery
 
-Spoolrail applies its bounded publication retries during each dispatcher run. If those retries are exhausted, the publication remains in the outbox for the next scheduled run.
+If a message still can't be published after its [retries](/publishing-messages/#retries-and-failures), it stays in the outbox and Spoolrail tries again on the next run. Until it succeeds, later messages for the same topic and connection wait behind it. Other topics continue as normal.
 
-A failing publication blocks later publications for the same topic on that broker connection, while other publications continue. The command exits non-zero if any attempted publication fails or has an uncertain outcome.
-
-The retained row records a short `last_error`, and its `updated_at` value shows when it was last attempted. Spoolrail also reports the failure through Laravel's exception handler. Repeated failures of the same row follow the [`exception_cooldown` setting](/running-consumers/#subscription-recovery).
-
-A later successful attempt deletes the row and writes a recovery message at `notice` level.
-
-Spoolrail does not discard a publication after a fixed number of attempts. Persistent failures remain visible until you fix their cause.
+Spoolrail never discards a failed message. It reports the error through Laravel's exception handler and saves it in the `last_error` column of the `outbox_publications` table.
 
 ## Changing Broker Connections
 
-Each outbox row retains the Spoolrail connection name selected when it was staged. The dispatcher resolves that name from current configuration.
-
-When moving to another broker connection, give the new connection a new name and direct new publications to it. Keep the old connection configured until you publish or otherwise handle its outbox rows. Reusing the old name for new driver settings would route pending rows through those settings.
+Each message in the outbox is published through the connection it was created with. When you move to another broker, add a connection with a new name instead of changing the existing one, and keep the old connection until its pending messages are published.

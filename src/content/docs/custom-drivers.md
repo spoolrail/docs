@@ -2,6 +2,8 @@
 title: Custom Drivers
 ---
 
+If Spoolrail doesn't support your broker, you can write your own driver.
+
 ## Registering a Driver
 
 Define a custom connection in `config/spoolrail.php`:
@@ -47,11 +49,9 @@ class AppServiceProvider extends ServiceProvider
 }
 ```
 
-Spoolrail calls the creator when the connection is first used and caches the resulting connection.
-
 ## Driver Contract
 
-Custom drivers implement `Driver`:
+Your driver must implement the `Driver` interface:
 
 ```php
 use Closure;
@@ -107,25 +107,7 @@ interface Driver
 }
 ```
 
-`publish` receives the selected topic, encoded message body, portable header map, and optional ordering key after Spoolrail validates them. Send the body unchanged, map headers to the transport's native application headers, and map the ordering key to the closest native grouping mechanism. If the transport has no equivalent grouping feature, the driver may accept and ignore the key. Return only after the transport has accepted the publication.
-
-Configure finite connection and publication timeouts in the driver. `publish` must return or throw because the transactional outbox dispatcher calls it synchronously and does not impose a transport-independent timeout.
-
-Report publication failures with the exception that matches the outcome:
-
-- `PublicationException::notSent(...)` when the publication failed before the driver could send it.
-- `PublicationException::rejected(...)` when the transport rejected it.
-- `PublicationException::outcomeUnknown(...)` when the driver cannot establish whether the transport accepted it.
-
-Pass the transport failure as the previous exception.
-
-Each `publish` call is one broker attempt. Spoolrail retries the driver call according to `spoolrail.publisher_retries` and does not retry a `Rejected` outcome.
-
-Each consumption method starts one transport operation and then invokes exactly one supplied outcome closure exactly once. It may do that before returning or later. Returning only means that the operation was accepted.
-
-`receive` represents one receive attempt and reports a `list<Delivery>`. An empty list is a successful result. Spoolrail decides when the subscription receives again. Keep the native receipt in `Delivery::$receipt`; Spoolrail passes that receipt back to `acknowledge` or `release` without exposing it to application handlers.
-
-Bind the receipt type once so PHPStan can infer it inside settlement methods:
+If you use PHPStan, declare your receipt type once on the class so it is known in `acknowledge` and `release`:
 
 ```php
 /** @implements Driver<AcmeReceipt> */
@@ -135,11 +117,23 @@ class AcmeDriver implements Driver
 }
 ```
 
-Set `body` to the unchanged encoded message. Use `headers` for string-keyed native application headers. Set `transportMessageId` and `transportPublishedAt` only from values assigned by the transport. Set `redelivered` to the transport's delivery evidence or `null` when unknown, and set `orderingKey` from the native grouping identifier when available. Routing identity is already known from the subscription declaration and does not belong in the delivery or receipt.
+### Publishing
 
-`acknowledge` positively settles a delivery. `release` makes it eligible for redelivery as soon as the transport permits; it must not add delay or retry policy. Invoke `$fail($exception)` only for a failure confined to that operation and subscription. After `$fail`, the driver must remain usable by other subscriptions and later operations. Throw instead when the connection, reactor, or other shared driver state is no longer usable so Spoolrail can restart the whole child.
+In `publish`, send `$body` unchanged and pass `$headers` as the broker's own message headers. Use `$orderingKey` with the broker's closest ordering or grouping feature, or ignore it if there is none.
 
-A synchronous driver completes inline through the same callbacks:
+Return only after the broker has accepted the message. Set connection and publish timeouts in your client so the call cannot hang, because Spoolrail does not add its own.
+
+When publishing fails, throw the exception that matches the outcome and pass the original error as the previous exception:
+
+- `PublicationException::notSent(...)` when the message was never sent.
+- `PublicationException::rejected(...)` when the broker refused the message.
+- `PublicationException::outcomeUnknown(...)` when you cannot tell whether the broker accepted it.
+
+Make one attempt per call. Spoolrail handles [retries](/publishing-messages/#retries-and-failures) and skips them for rejected messages. With the transactional outbox enabled, a rejected message stays in the outbox and is published again on the next run.
+
+### Receiving Messages
+
+Spoolrail calls `receive` each time a subscription is ready for more messages. Pass `$received` a list of `Delivery` objects, or an empty list when there are no messages:
 
 ```php
 public function receive(string $subscription, Closure $received, Closure $fail): void
@@ -150,7 +144,7 @@ public function receive(string $subscription, Closure $received, Closure $fail):
             body: $native->body,
             receipt: $native->receipt,
         )];
-    } catch (Throwable $exception) {
+    } catch (AcmeRequestException $exception) {
         $fail($exception);
 
         return;
@@ -160,13 +154,51 @@ public function receive(string $subscription, Closure $received, Closure $fail):
 }
 ```
 
-When operations can remain pending after these methods return, implement `CanWaitForConsumerIo`:
+The example catches only errors that affect a single request. Connection errors are thrown, as described in [Handling Failures](#handling-failures).
+
+Return quickly when there are no messages, because a waiting call holds up other subscriptions in the same process. If your client can wait for messages without blocking, write an [asynchronous driver](#asynchronous-drivers).
+
+`$subscription` is the name declared in `routes/subscriptions.php`. If your broker resources include the [ownership prefix](/installation/#ownership-prefix), add it before calling the broker.
+
+Each `Delivery` has these properties:
+
+- `body`: the message body, unchanged.
+- `receipt`: whatever your driver needs to acknowledge or release the message later.
+- `headers`: the broker's message headers, keyed by name.
+- `transportMessageId`: the message ID assigned by the broker.
+- `transportPublishedAt`: the publish time assigned by the broker.
+- `redelivered`: whether the message was delivered before, or `null` if the broker doesn't say.
+- `orderingKey`: the ordering key or group the message was published with.
+
+Only `body` and `receipt` are required.
+
+### Acknowledging and Releasing
+
+Spoolrail passes the receipt back to one of two methods:
+
+- `acknowledge` tells the broker that the message was handled, so it is not delivered again.
+- `release` returns the message to the broker for redelivery. Make it available as soon as the broker allows, because Spoolrail already adds its own delay after failures.
+
+### Handling Failures
+
+`receive`, `acknowledge`, and `release` must each call exactly one of their closures, exactly once. When something goes wrong:
+
+- Call `$fail($exception)` when only this operation failed and the driver still works. Other subscriptions keep running.
+- Throw when the connection itself is broken. Spoolrail then restarts the consumer process.
+
+### Asynchronous Drivers
+
+If your client supports asynchronous requests, `receive`, `acknowledge`, and `release` can start a request and return immediately. Call the closures when the request finishes.
+
+Implement `CanWaitForConsumerIo` so Spoolrail can give pending requests time to complete:
 
 ```php
 use Spoolrail\Spoolrail\Contracts\CanWaitForConsumerIo;
 
 class AcmeDriver implements CanWaitForConsumerIo, Driver
 {
+    // ...
+
     public function waitForConsumerIo(): void
     {
         $this->reactor->tick();
@@ -174,11 +206,13 @@ class AcmeDriver implements CanWaitForConsumerIo, Driver
 }
 ```
 
-Start asynchronous requests from `receive`, `acknowledge`, and `release`, attach the supplied outcome closures, and return. `waitForConsumerIo` gives the shared reactor one bounded opportunity to progress any subscription's pending I/O. Configure its wait from `spoolrail.consumer.idle_wait_milliseconds`; do not reinterpret that value as a broker-request timeout. Throw from `waitForConsumerIo` if the reactor itself fails.
+`waitForConsumerIo` should wait briefly for progress on any pending request, then return. Wait no longer than `spoolrail.consumer.idle_wait_milliseconds`. This is not a timeout for the requests themselves, which can stay pending across several calls.
 
-## Batching Settlements
+Spoolrail also calls this method when no requests are pending. Sleep for the idle wait in that case, or the consumer process will use a full CPU core. If the client itself fails, throw so Spoolrail can restart the process.
 
-Implement `CanBatchSettlement` when the transport can settle multiple deliveries in one request:
+## Batching Acknowledgments
+
+Implement `CanBatchSettlement` alongside `Driver` when the broker can acknowledge or release several messages in one request:
 
 ```php
 <?php
@@ -187,10 +221,16 @@ namespace App\Spoolrail;
 
 use Closure;
 use Spoolrail\Spoolrail\Contracts\CanBatchSettlement;
+use Spoolrail\Spoolrail\Contracts\Driver;
 
-/** @implements CanBatchSettlement<AcmeReceipt> */
-class AcmeDriver implements CanBatchSettlement
+/**
+ * @implements Driver<AcmeReceipt>
+ * @implements CanBatchSettlement<AcmeReceipt>
+ */
+class AcmeDriver implements CanBatchSettlement, Driver
 {
+    // ...
+
     public function settlementBatchSize(): int
     {
         return 10;
@@ -208,24 +248,33 @@ class AcmeDriver implements CanBatchSettlement
 }
 ```
 
-`settlementBatchSize` sets the maximum number of receipts Spoolrail passes to `acknowledgeBatch`. Call `$settled($acknowledged, $failure)` once with the confirmed subset of the passed `$receipts` and `null` on complete success, or a `Throwable` when any receipt failed. `releaseBatch` calls either `$released()` or `$fail($exception)` once. Report per-operation failures through the outcome closure and throw when shared driver state is no longer usable.
+- `settlementBatchSize` returns the most receipts Spoolrail should pass to `acknowledgeBatch` at once.
+- `acknowledgeBatch` calls `$settled($acknowledged, $failure)` once. Pass the receipts the broker confirmed, then `null` if all of them succeeded or a `Throwable` if any failed.
+- `releaseBatch` calls either `$released()` or `$fail($exception)` once. It can receive more receipts than `settlementBatchSize`, so split them if your broker limits batch size.
+
+As with the other methods, throw only when the connection itself is broken.
 
 ## Closing Connections
 
-Implement `CanClose` when the driver needs to close a client or connection:
+Implement `CanClose` when your driver needs to close a client or connection:
 
 ```php
 use Spoolrail\Spoolrail\Contracts\CanClose;
 
-public function close(): void
+class AcmeDriver implements CanClose, Driver
 {
-    $this->client->disconnect();
+    // ...
+
+    public function close(): void
+    {
+        $this->client->disconnect();
+    }
 }
 ```
 
 ## Managing Topology
 
-Implement `CanManageTopology` when the transport can synchronize and remove broker resources. Without it, publishing and consuming still work, but topology commands report the connection as unmanaged:
+Implement `CanManageTopology` to support Spoolrail's topology commands. Without it, publishing and consuming still work, but you need to create and delete broker resources yourself:
 
 ```php
 <?php
@@ -233,48 +282,44 @@ Implement `CanManageTopology` when the transport can synchronize and remove brok
 namespace App\Spoolrail;
 
 use Spoolrail\Spoolrail\Contracts\CanManageTopology;
+use Spoolrail\Spoolrail\Contracts\Driver;
 use Spoolrail\Spoolrail\Contracts\TopologyPlan;
 
-class AcmeDriver implements CanManageTopology
+class AcmeDriver implements CanManageTopology, Driver
 {
-    public function planSync(
-        array $subscriptions,
-        string $ownershipPrefix,
-    ): TopologyPlan {}
+    // ...
 
-    public function undeclaredSubscriptionResourceNames(
-        array $subscriptions,
-        string $ownershipPrefix,
-    ): array {}
+    public function planSync(array $subscriptions, string $ownershipPrefix): TopologyPlan
+    {
+        // ...
+    }
 
-    public function deleteSubscription(string $physicalName): void {}
+    public function undeclaredSubscriptionResourceNames(array $subscriptions, string $ownershipPrefix): array
+    {
+        // ...
+    }
 
-    public function deleteTopic(string $topic): void {}
+    public function deleteSubscription(string $physicalName): void
+    {
+        // ...
+    }
+
+    public function deleteTopic(string $topic): void
+    {
+        // ...
+    }
 }
 ```
 
-The methods divide topology management into inspection and explicit deletion:
+`$subscriptions` is a list of `Subscription` objects. Use `$subscription->name()` and `$subscription->topic()` to build the broker names.
 
-- `planSync` inspects the transport without changing it and returns a `TopologyPlan`. Spoolrail collects a plan for every managed connection before applying any plan. If preflight fails, Spoolrail applies none of them.
-- `undeclaredSubscriptionResourceNames` returns physical subscription resources owned by the supplied prefix but absent from the supplied declarations. The undeclared-subscription deletion command passes each returned name to `deleteSubscription`. Delimit the ownership prefix with `--` (or a character not allowed in prefixes) so retiring a shorter prefix such as `billing` cannot match active `billing-v2` resources.
-- `deleteSubscription` permanently deletes the supplied physical subscription resource.
-- `deleteTopic` deletes the supplied logical topic. It must refuse the operation when the transport cannot establish that deletion is safe.
+- `planSync` checks which resources are missing, without changing anything, and returns a `TopologyPlan`. Create the resources in the plan's `apply` method. Spoolrail applies plans only after every connection has been checked successfully.
+- `undeclaredSubscriptionResourceNames` returns the broker names of subscriptions that have the given prefix but are not in `$subscriptions`. `spoolrail:prune-subscriptions` passes these names to `deleteSubscription`.
+- `deleteSubscription` permanently deletes a subscription by its broker name.
+- `deleteTopic` deletes a topic by its Spoolrail name. Refuse if you cannot confirm that the topic is safe to delete.
 
-A topology plan implements the `TopologyPlan` contract. A minimal implementation:
+:::caution
+Separate the ownership prefix from the subscription name with `--`. Otherwise, pruning the prefix `billing` could also delete subscriptions that belong to `billing-v2`.
+:::
 
-```php
-<?php
-
-namespace App\Spoolrail;
-
-use Spoolrail\Spoolrail\Contracts\TopologyPlan;
-
-class AcmeTopologyPlan implements TopologyPlan
-{
-    public function apply(): void {}
-}
-```
-
-The `apply` method creates only the resources established during `planSync`.
-
-If discovery encounters a short-lived service or rate-limit failure, or an apply request may have succeeded before failing, throw `TopologyException::retryable($message, $previous)`. Spoolrail will wait one second, discard the remaining plan, inspect every connection again, and retry synchronization once. Report permanent refusals and incompatible topology with a non-retryable `TopologyException`.
+When a topology operation fails, throw a `TopologyException`. For temporary problems during synchronization, such as rate limiting, use `TopologyException::retryable($message, $previous)`. Spoolrail then checks every connection again and retries once. Pruning and topic deletion are not retried.

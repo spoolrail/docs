@@ -2,7 +2,7 @@
 title: AWS SNS/SQS
 ---
 
-The AWS SNS/SQS driver publishes to Amazon SNS and gives every Spoolrail subscription its own Amazon SQS queue. FIFO topology is the default; standard topology is available per connection.
+Spoolrail topics map to Amazon SNS topics, and subscriptions map to Amazon SQS queues.
 
 ## Driver Prerequisites
 
@@ -25,7 +25,7 @@ AWS_ACCOUNT_ID=123456789012
 
 ## Configuration
 
-Publish `config/spoolrail.php` to configure the bundled connection:
+Edit the AWS connection in `config/spoolrail.php`:
 
 ```php
 'snssqs' => [
@@ -51,25 +51,19 @@ SQS receives long-poll for 20 seconds, so any custom `request_timeout` value mus
 
 ### Credentials
 
-By default, Spoolrail reads static AWS keys from `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and optional `AWS_SESSION_TOKEN`. To authenticate through the AWS SDK's default credential provider chain instead, such as an IAM role, leave those three variables undefined.
+To authenticate with an IAM role or another source supported by the AWS SDK's [default credential provider chain](https://docs.aws.amazon.com/sdk-for-php/v3/developer-guide/guide_credentials_default_chain.html), leave `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` undefined.
 
-If your application uses generic `AWS_*` variables for an S3-compatible store such as Cloudflare R2 or MinIO, move those storage variables to dedicated names so they do not conflict with Spoolrail or override an IAM role. When Spoolrail uses static AWS keys rather than an IAM role, you can alternatively bind `snssqs` in `config/spoolrail.php` to separate variables.
-
-### Receive Batch Size
-
-`receive_batch_size` controls how many messages Spoolrail fetches from SQS at once. It defaults to `10`, the AWS maximum.
+If your application already uses these variables for an S3-compatible store such as Cloudflare R2 or MinIO, rename the storage variables so they do not conflict with Spoolrail.
 
 ## FIFO Mode and Ordering
 
-FIFO mode is enabled by default. This preserves message order and deduplicates repeated publications within each message group. Spoolrail creates `.fifo` SNS topics and SQS queues with [high throughput](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/high-throughput-fifo.html) enabled.
+FIFO mode is enabled by default. It preserves message order and deduplicates repeated publications.
 
-Without an ordering key, every message for a logical topic uses the same message group. This gives you topic-wide ordering, but even in high-throughput mode, AWS allows that message group to deliver up to 300 messages per second. To increase topic throughput, assign different [ordering keys](/publishing-messages/#ordering-keys) to independent message sequences. Messages sharing an ordering key remain ordered, while different keys may progress in parallel.
-
-AWS publishes current per-group and regional limits in its [SNS message-group guidance](https://docs.aws.amazon.com/sns/latest/dg/fifo-message-grouping.html) and [SNS service quotas](https://docs.aws.amazon.com/general/latest/gr/sns.html).
+Without ordering keys, AWS limits each topic to [300 messages per second](https://docs.aws.amazon.com/sns/latest/dg/fifo-message-grouping.html). The limit applies to each ordering key separately, so you can increase throughput by assigning different [ordering keys](/publishing-messages/#ordering-keys) to unrelated messages.
 
 ## Standard Mode
 
-Set `'fifo' => false` to create unsuffixed standard topics and queues. Standard mode avoids FIFO's per-group throughput and sequencing constraints, but provides at-least-once, best-effort-order delivery instead of FIFO ordering.
+Set `'fifo' => false` to use standard topics and queues. Standard mode allows higher throughput, but messages can arrive out of order or more than once.
 
 :::note
 In standard mode, ordering keys enable [fair-queue grouping](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-fair-queues.html), not ordering or deduplication.
@@ -77,36 +71,29 @@ In standard mode, ordering keys enable [fair-queue grouping](https://docs.aws.am
 
 ### Moving from FIFO to Standard
 
-AWS cannot convert an existing FIFO topic or queue to standard. Migrate without losing messages:
-
-1. Keep the FIFO connection configured. Add a separately named standard connection with `'fifo' => false`, declare replacement subscriptions with new names, and run `spoolrail:ensure-topology`.
-2. Switch publishers to the standard connection. Keep the FIFO connection available for pending outbox publications.
-3. Continue the FIFO consumers until their SQS deliveries and related Laravel queue work are drained. Keep the route while you still need to accept delayed SNS delivery retries.
-4. Remove the FIFO declarations, then delete their subscriptions and unused topic using the [cleanup commands](/subscriptions/#removing-resources).
-5. Remove the FIFO connection after its pending outbox publications and resources are gone.
-
-Changing `fifo` on the existing connection before draining it redirects logical names to replacement resources and can strand old work.
+AWS cannot convert FIFO topics and queues to standard, so don't change `fifo` on a connection that is already in use. Add a second connection with `'fifo' => false` and [move your subscriptions](/subscriptions/#moving-a-subscription) to it. If you use the transactional outbox, keep the FIFO connection until its pending messages are published.
 
 ## Managed Topology
 
-After declaring subscriptions, run [topology synchronization](/subscriptions/#synchronizing-topology). When synchronization needs to create resources, or when pruning unused subscriptions, the AWS credentials it uses must belong to the configured `account_id`.
+When you [synchronize topology](/subscriptions/#synchronizing-topology), Spoolrail creates the following for each subscription, unless they already exist:
 
-For each declaration, Spoolrail creates or verifies:
+- An SNS topic named `{topic}.fifo`, or `{topic}` in standard mode.
+- An SQS queue named `{ownership-prefix}--{subscription}.fifo`, or `{ownership-prefix}--{subscription}` in standard mode.
+- A subscription connecting the topic to the queue.
 
-- a shared SNS topic named `{topic}.fifo` in FIFO mode or `{topic}` in standard mode;
-- an application-owned SQS queue named `{ownership-prefix}--{subscription}` with `.fifo` in FIFO mode;
-- an SQS policy allowing that topic to send to the queue; and
-- a raw-message-delivery SNS subscription connecting the topic to the queue.
+The AWS credentials you use for this must belong to the account in `AWS_ACCOUNT_ID`.
 
 ## IAM Permissions
 
-Runtime publishing requires:
+The simplest option is to attach the AWS-managed [**AmazonSNSFullAccess**](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AmazonSNSFullAccess.html) and [**AmazonSQSFullAccess**](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AmazonSQSFullAccess.html) policies. To grant only what Spoolrail needs, use the permissions below.
+
+To publish messages:
 
 ```text
 sns:Publish
 ```
 
-Runtime consumption requires:
+To consume messages:
 
 ```text
 sqs:GetQueueUrl
@@ -115,7 +102,7 @@ sqs:DeleteMessage
 sqs:ChangeMessageVisibility
 ```
 
-Topology changes require:
+To synchronize topology, prune subscriptions, and delete topics:
 
 ```text
 sns:CreateTopic
@@ -133,5 +120,3 @@ sqs:GetQueueAttributes
 sqs:SetQueueAttributes
 sqs:DeleteQueue
 ```
-
-The AWS-managed [**AmazonSNSFullAccess**](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AmazonSNSFullAccess.html) and [**AmazonSQSFullAccess**](https://docs.aws.amazon.com/aws-managed-policy/latest/reference/AmazonSQSFullAccess.html) policies cover the runtime and topology permissions listed above.
