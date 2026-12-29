@@ -2,7 +2,7 @@
 title: Google Pub/Sub
 ---
 
-The Google Pub/Sub driver publishes to a shared topic and gives every Spoolrail subscription its own pull subscription. Message ordering is enabled by default.
+Spoolrail topics and subscriptions map directly to their Google Pub/Sub counterparts.
 
 ## Driver Prerequisites
 
@@ -22,7 +22,7 @@ SPOOLRAIL_GOOGLE_PUBSUB_ENDPOINT=europe-west1-pubsub.googleapis.com:443
 
 ## Configuration
 
-Publish `config/spoolrail.php` to configure the bundled connection:
+Edit the Google Pub/Sub connection in `config/spoolrail.php`:
 
 ```php
 'pubsub' => [
@@ -38,8 +38,6 @@ Publish `config/spoolrail.php` to configure the bundled connection:
     'publish_timeout' => 10,
 ],
 ```
-
-`project_id` identifies the Google Cloud project that owns the topics and subscriptions. Spoolrail always uses the REST transport and does not require the gRPC PHP extension.
 
 ### Credentials
 
@@ -69,11 +67,7 @@ Inline JSON also works directly when your platform injects raw environment varia
 SPOOLRAIL_GOOGLE_CREDENTIALS='{"type":"service_account",...}'
 ```
 
-### Receive Batch Size
-
-`receive_batch_size` controls how many messages Spoolrail fetches from Pub/Sub at once. Larger batches can increase throughput on busy subscriptions, but consumers take longer to [stop during deployments](/running-consumers/#restarting-consumers) because they first add the fetched messages to Laravel queue.
-
-## Application Default Credentials
+### Application Default Credentials
 
 To use [Application Default Credentials](https://cloud.google.com/docs/authentication/application-default-credentials), leave `SPOOLRAIL_GOOGLE_CREDENTIALS` unset. Set `GOOGLE_APPLICATION_CREDENTIALS` when ADC should read a credential file:
 
@@ -81,17 +75,19 @@ To use [Application Default Credentials](https://cloud.google.com/docs/authentic
 GOOGLE_APPLICATION_CREDENTIALS=/run/secrets/google-credentials.json
 ```
 
-ADC also supports attached service accounts, Workload Identity Federation, and local credentials created with the Google Cloud CLI.
+### Receive Batch Size
+
+`receive_batch_size` controls how many messages Spoolrail fetches from Pub/Sub at once. Larger batches can increase throughput on busy subscriptions, but consumers take longer to [stop during deployments](/running-consumers/#restarting-consumers) because they first add the fetched messages to Laravel queue.
 
 ## Global Endpoint
 
 Applications running inside Google Cloud can leave `SPOOLRAIL_GOOGLE_PUBSUB_ENDPOINT` unset to use the [global Pub/Sub endpoint](https://cloud.google.com/pubsub/docs/reference/service_apis_overview#global-endpoint). Google routes those requests to Pub/Sub in the region where they originate.
 
+Pub/Sub only preserves order for messages published in the same region. If you publish from several regions and need ordering, set the same locational endpoint everywhere.
+
 ## Message Ordering
 
-Message ordering is enabled by default. Publications without an application [ordering key](/publishing-messages/#ordering-keys) share one ordered lane per topic. An explicit key selects an independent lane. Different groups can progress in parallel while messages within each group stay ordered.
-
-Pub/Sub preserves order within a key and region, independently for each subscription. Google documents a [1 MB/s publishing limit per ordering key](https://cloud.google.com/pubsub/docs/ordering); use multiple ordering keys when a topic must exceed that per-key throughput.
+Message ordering is enabled by default. Without ordering keys, Google limits each topic to [1 MB per second](https://cloud.google.com/pubsub/docs/ordering). The limit applies to each ordering key separately, so you can increase throughput by assigning different [ordering keys](/publishing-messages/#ordering-keys) to unrelated messages.
 
 ## Disabling Message Ordering
 
@@ -101,40 +97,38 @@ When the application does not require guaranteed ordering, set `'message_orderin
 You do not need to remove ordering keys from existing publication calls. Pub/Sub accepts the keys, but does not guarantee their delivery order for subscriptions with message ordering disabled.
 :::
 
-Changing `message_ordering` later requires recreating your application's subscriptions on that connection. Pause publishers, let consumers drain the subscriptions, and delete them in Google Cloud. Then run `spoolrail:ensure-topology` with the new value before resuming publishers, because Pub/Sub does not keep messages for a subscription that does not exist.
+To change `message_ordering` later, add a second connection with the new value and [move your subscriptions](/subscriptions/#moving-a-subscription) to it. Use a new topic name, such as `orders-v2`, to avoid processing messages twice. Applications that publish to it need the same `message_ordering` value.
 
 ## Exactly-Once Delivery
 
-Pub/Sub's exactly-once delivery is disabled by default. Set `'exactly_once' => true` to have Pub/Sub prevent duplicate deliveries in addition to Spoolrail's own [idempotency check](/running-consumers/#delivery-guarantees), then run `spoolrail:ensure-topology` to update existing subscriptions.
+Spoolrail intentionally disables Pub/Sub's exactly-once delivery. Combined with message ordering, it slows consumers to one or two messages per second for each ordering key, or for the whole topic if you don't use keys. Spoolrail's own [idempotency check](/running-consumers/#delivery-guarantees) already skips duplicate deliveries without that cost.
 
-:::caution
-If Pub/Sub itself enforces both exactly-once delivery and message ordering, its PHP client receives only one or two messages per second for each ordering key. Without ordering keys, the whole topic is limited to that rate. This is why Spoolrail relies on its own idempotency check by default instead of delegating it to Pub/Sub.
-:::
+If you have disabled message ordering and still want Pub/Sub's guarantee, set `'exactly_once' => true` and run `spoolrail:ensure-topology`.
 
 ## Managed Topology
 
-After declaring subscriptions, run [topology synchronization](/subscriptions/#synchronizing-topology). For each declaration, Spoolrail creates or verifies:
+When you [synchronize topology](/subscriptions/#synchronizing-topology), Spoolrail creates the following for each subscription, unless they already exist:
 
-- a shared topic named `{topic}`; and
-- an application-owned pull subscription named `{ownership-prefix}--{subscription}` with the connection's ordering and exactly-once settings.
-
-To attach a subscription to another topic, follow [Moving a Subscription](/subscriptions/#moving-a-subscription).
+- A topic named `{topic}`.
+- A pull subscription named `{ownership-prefix}--{subscription}`.
 
 ## IAM Permissions
 
-Runtime publishing requires:
+The simplest option is the predefined [**Pub/Sub Editor**](https://cloud.google.com/pubsub/docs/access-control) role, which covers everything below. If you manage topology with separate credentials, **Pub/Sub Publisher** and **Pub/Sub Subscriber** are enough for the running application.
+
+To publish messages:
 
 ```text
 pubsub.topics.publish
 ```
 
-Runtime consumption requires:
+To consume messages:
 
 ```text
 pubsub.subscriptions.consume
 ```
 
-Topology inspection and changes require:
+To synchronize topology, prune subscriptions, and delete topics:
 
 ```text
 pubsub.topics.get
@@ -148,5 +142,3 @@ pubsub.subscriptions.create
 pubsub.subscriptions.update
 pubsub.subscriptions.delete
 ```
-
-The predefined **Pub/Sub Publisher** and **Pub/Sub Subscriber** roles cover the runtime permissions, while **Pub/Sub Editor** covers the listed topology operations as well as runtime access. Google maintains the authoritative [Pub/Sub IAM permission reference](https://cloud.google.com/pubsub/docs/access-control).

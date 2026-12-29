@@ -4,7 +4,7 @@ title: Testing
 
 ## Testing a Publisher
 
-Call `Spoolrail::fake()` before exercising code that publishes messages. The fake records the connection, topic, message type, payload, headers, and ordering key without publishing to a transport, running subscribers, or writing outbox records:
+Call `Spoolrail::fake()` before running code that publishes messages. Nothing is sent to a broker or saved to the outbox, and you can assert what would have been published:
 
 ```php
 use Spoolrail\Spoolrail\Facades\Spoolrail;
@@ -15,14 +15,20 @@ Spoolrail::fake();
 Spoolrail::publish(
     'orders',
     Message::make('order.created', ['order_id' => 42]),
-    ['trace-id' => 'trace-42'],
+    headers: ['trace-id' => 'trace-42'],
     orderingKey: 'order:42',
 );
-Spoolrail::connection('partner')->publish(
-    'returns',
-    Message::make('order.returned', ['order_id' => 44]),
-);
 
+Spoolrail::assertPublished('orders', 'order.created');
+Spoolrail::assertPublished('orders', 'order.created', 1); // Exactly once
+Spoolrail::assertNotPublished('orders', 'order.cancelled');
+```
+
+Use `Spoolrail::assertNothingPublished()` when no messages should be published at all.
+
+To check the contents of a message, pass a closure. It receives the payload, headers, ordering key, and connection name in that order. Leave out any trailing arguments you don't need:
+
+```php
 Spoolrail::assertPublished(
     'orders',
     'order.created',
@@ -31,15 +37,19 @@ Spoolrail::assertPublished(
         && $headers['trace-id'] === 'trace-42'
         && $orderingKey === 'order:42',
 );
-Spoolrail::assertPublished('orders', 'order.created', 1);
-Spoolrail::assertPublishedOn('partner', 'returns', 'order.returned', 1);
-Spoolrail::assertNotPublished('orders', 'order.cancelled');
-Spoolrail::assertNotPublishedOn('partner', 'orders', 'order.created');
 ```
 
-The closure receives the payload, headers, ordering key, and connection name, and trailing parameters can be omitted. Pass an integer instead of a closure to assert the exact publication count. Use `Spoolrail::assertPublishedOn()`, `Spoolrail::assertNotPublishedOn()`, and `Spoolrail::assertNothingPublishedOn()` to scope assertions to one connection, or `Spoolrail::assertNothingPublished()` when no messages should be published on any connection.
+Headers added with [`transformHeadersUsing`](/publishing-messages/#global-headers) are not recorded.
 
-Use the fake for producer-side assertions. It does not run transport-portability validation or exercise publication mode, outbox transactions, or delivery guarantees. Use an unfaked `array` connection when a test depends on portability validation, routing, queue handoff, or handler behavior.
+To check a specific connection, use the assertions ending in `On`:
+
+```php
+Spoolrail::assertPublishedOn('partner', 'returns', 'order.returned');
+Spoolrail::assertNotPublishedOn('partner', 'orders', 'order.created');
+Spoolrail::assertNothingPublishedOn('analytics');
+```
+
+The fake does not validate messages or run handlers. To test those, use the [array connection](#using-the-array-connection).
 
 ## Testing a Handler
 
@@ -95,24 +105,17 @@ test('reserves inventory when an order is published', function (): void {
 
 With the `array` connection, always pass a subscription name to `spoolrail`. The command returns after it handles that subscription's messages.
 
-## Testing Queued Handling
+The test configuration changes only the defaults. A subscription that sets its own connection with `onConnection` or `onQueueConnection` keeps using it.
 
-When a subscription uses an asynchronous queue connection:
+## Testing with Real Brokers
 
-1. publish through the array Spoolrail connection;
-2. run `spoolrail` with the subscription name;
-3. run a Laravel queue worker for the selected connection and queue; and
-4. assert the handler's domain effect.
+To test against a real broker, run RabbitMQ locally, or use MiniStack for AWS and the Pub/Sub emulator for Google. For MiniStack, set `SPOOLRAIL_AWS_ENDPOINT` to its address.
 
-## Integration Testing with Real Transports
-
-Use transport-backed integration tests when behavior depends on native acceptance, delivery, settlement, or topology. For AWS SNS/SQS tests, point a test connection at a local AWS-compatible endpoint such as MiniStack.
-
-For Google Pub/Sub tests, start the Pub/Sub emulator and expose its standard environment variable to the PHP process:
+For the Pub/Sub emulator, set these variables:
 
 ```dotenv
 GOOGLE_CLOUD_PROJECT=spoolrail-test
 PUBSUB_EMULATOR_HOST=127.0.0.1:8085
 ```
 
-Leave the Pub/Sub connection's `endpoint` and `credentials` settings `null`. Spoolrail uses `PUBSUB_EMULATOR_HOST` to connect to the emulator. Use the emulator to test publication, pull delivery, acknowledgment, fanout, and topology. It cannot verify production ordering or exactly-once guarantees.
+Leave the Pub/Sub connection's `endpoint` and `credentials` settings `null`. The emulator cannot confirm how ordering or exactly-once delivery will behave in production.

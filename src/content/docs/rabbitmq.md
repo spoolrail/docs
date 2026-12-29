@@ -2,7 +2,7 @@
 title: RabbitMQ
 ---
 
-The RabbitMQ driver publishes each topic to a fanout exchange and routes each message to every Spoolrail subscription.
+Spoolrail topics map to RabbitMQ fanout exchanges, and subscriptions map to queues.
 
 ## Driver Prerequisites
 
@@ -31,7 +31,7 @@ By default, Spoolrail uses the RabbitMQ username and password for both AMQP and 
 
 ## Configuration
 
-Publish `config/spoolrail.php` to configure the complete RabbitMQ connection:
+Edit the RabbitMQ connection in `config/spoolrail.php`:
 
 ```php
 'rabbitmq' => [
@@ -63,15 +63,11 @@ Publish `config/spoolrail.php` to configure the complete RabbitMQ connection:
 ],
 ```
 
-`connection_timeout` and `heartbeat` control AMQP connections. `prefetch` limits the unacknowledged messages held for each subscription while subscriptions share a consumer process.
+`prefetch` controls how many messages RabbitMQ sends ahead for each subscription. The default works well for most applications. Increase it if network latency to RabbitMQ limits throughput, or lower it if large messages use too much memory.
 
-`single_active_consumer` protects message order by preventing RabbitMQ from splitting a subscription's messages between consumers. Changing it later requires recreating your application's subscriptions on that connection.
+`single_active_consumer` protects message order by preventing RabbitMQ from splitting a subscription's messages between consumers.
 
-## Message Properties
-
-Alongside the JSON body, Spoolrail sets AMQP `message_id`, `type`, whole-second `timestamp`, and `application_headers` so messages are easy to inspect in RabbitMQ tooling.
-
-On receipt, Spoolrail reads the message itself from the JSON body and exposes AMQP metadata through [transport context](/handlers/#transport-context).
+To change `single_active_consumer` later, add a second connection with the new value and [move your subscriptions](/subscriptions/#moving-a-subscription) to it. Use a new topic name, such as `orders-v2`, to avoid processing messages twice.
 
 ## Multiple Hosts
 
@@ -84,7 +80,7 @@ Use `hosts` instead of `host` to try brokers in order while opening a connection
 ],
 ```
 
-Configure either `host` or `hosts`, not both. List only nodes from the same RabbitMQ cluster. A publication retry may reconnect through the next host after an earlier attempt was not confirmed.
+List only nodes from the same RabbitMQ cluster.
 
 ## TLS
 
@@ -101,8 +97,6 @@ When the broker certificate is not signed by the system trust store, replace the
 'ca_file' => env('RABBITMQ_CA_FILE'),
 ```
 
-Spoolrail verifies the certificate and hostname.
-
 Configure Management API trust separately by replacing its `ca_file` value:
 
 ```php
@@ -111,17 +105,21 @@ Configure Management API trust separately by replacing its `ca_file` value:
 
 ## Managed Topology
 
-After declaring subscriptions, run [topology synchronization](/subscriptions/#synchronizing-topology) with the Management API credentials configured for the connection. For each declaration, Spoolrail creates or verifies:
+When you [synchronize topology](/subscriptions/#synchronizing-topology), Spoolrail creates the following for each subscription, unless they already exist:
 
-- a durable fanout exchange named `{topic}`;
-- a durable subscription named `{ownership-prefix}--{subscription}`; and
-- a binding from the topic exchange to the subscription.
+- A fanout exchange named `{topic}`.
+- A queue named `{ownership-prefix}--{subscription}`.
+- A binding between the exchange and the queue.
 
-RabbitMQ's virtual-host `default_queue_type` determines whether newly created subscriptions are classic or quorum. Both types are supported. Quorum subscriptions must have unlimited delivery attempts. If synchronization reports an incompatible exchange, subscription, binding, or delivery limit, fix that resource or choose a new logical name before running the command again.
+New queues use the virtual host's `default_queue_type`, which can be either classic or quorum.
+
+:::note
+Spoolrail requires unlimited delivery attempts on quorum queues. Otherwise, RabbitMQ could drop messages that repeatedly fail to reach your Laravel queue. Remove any policy that sets a `delivery-limit`.
+:::
 
 ## Permissions
 
-Your application's RabbitMQ user needs:
+Your RabbitMQ user needs:
 
-- The `configure`, `write`, and `read` permissions on your application's virtual host.
-- The `management` tag, which lets `spoolrail:ensure-topology` create topics and subscriptions.
+- `configure`, `write`, and `read` permissions on the virtual host.
+- The `management` tag, which allows Spoolrail to manage topology.
